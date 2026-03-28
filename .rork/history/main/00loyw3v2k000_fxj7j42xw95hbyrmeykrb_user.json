@@ -1,0 +1,6 @@
+{
+  "id": "fxj7j42xw95hbyrmeykrb",
+  "role": "user",
+  "content": "while clicking in delete goal, it keeps on loading.\nPlease fix the following errors:\nutils/notifications.ts(58,11): error TS2322: Type '{ type: \"calendar\"; weekday: number; hour: number; minute: number; repeats: true; }' is not assignable to type 'NotificationTriggerInput'.\nTypes of property 'type' are incompatible.\n  Type '\"calendar\"' is not assignable to type 'SchedulableTriggerInputTypes | undefined'.\nutils/notifications.ts(101,9): error TS2322: Type '{ type: \"calendar\"; weekday: number; hour: number; minute: number; repeats: true; }' is not assignable to type 'NotificationTriggerInput'.\nTypes of property 'type' are incompatible.\n  Type '\"calendar\"' is not assignable to type 'SchedulableTriggerInputTypes | undefined'.",
+  "attachments": []
+}

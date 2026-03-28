@@ -55,21 +55,18 @@ export const scheduleGoalReminder = async (
   for (const day of days) {
     const identifier = `goal-reminder-${goalId}-day-${day}`;
     
-    const trigger: Notifications.NotificationTriggerInput = {
-      type: 'calendar',
-      weekday: day + 1, // Notification API uses 1-7 for days (Sunday is 1)
-      hour: hours,
-      minute: minutes,
-      repeats: true,
-    };
-    
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Goal Reminder',
         body: `Don't forget to work on your goal: ${goalTitle}`,
         data: { goalId },
       },
-      trigger,
+      trigger: {
+        weekday: day + 1, // Notification API uses 1-7 for days (Sunday is 1)
+        hour: hours,
+        minute: minutes,
+        repeats: true,
+      },
       identifier,
     });
   }
@@ -98,20 +95,17 @@ export const scheduleWeeklyProgressNotification = async (): Promise<void> => {
   await Notifications.cancelScheduledNotificationAsync('weekly-progress');
   
   // Schedule for Sunday at 9 AM
-  const trigger: Notifications.NotificationTriggerInput = {
-    type: 'calendar',
-    weekday: 1, // Sunday
-    hour: 9,
-    minute: 0,
-    repeats: true,
-  };
-  
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Weekly Progress Update',
       body: 'Check your goal progress for the week and plan for the week ahead!',
     },
-    trigger,
+    trigger: {
+      weekday: 1, // Sunday
+      hour: 9,
+      minute: 0,
+      repeats: true,
+    },
     identifier: 'weekly-progress',
   });
 };
