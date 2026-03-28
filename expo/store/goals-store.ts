@@ -1,36 +1,25 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Goal, GoalCategory, GoalPriority, GoalStatus, Milestone, GoalWithAnalytics } from '@/types/goal';
+import { Goal, GoalCategory, GoalPriority, GoalStatus, Milestone } from '@/types/goal';
 import { mockGoals } from '@/mocks/goals';
 import { generateId } from '@/utils/helpers';
 
 interface GoalsState {
   goals: Goal[];
-  archivedGoals: Goal[];
   isFirstLaunch: boolean;
   isLoading: boolean;
-  activeFilters: {
-    category?: GoalCategory | null;
-    status?: GoalStatus | null;
-    priority?: GoalPriority | null;
-    search?: string;
-  };
   
   // Actions
   addGoal: (goal: Omit<Goal, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateGoal: (id: string, updates: Partial<Goal>) => void;
   deleteGoal: (id: string) => void;
-  archiveGoal: (id: string) => void;
-  restoreGoal: (id: string) => void;
-  duplicateGoal: (id: string) => string;
   
   // Milestone actions
   addMilestone: (goalId: string, title: string) => void;
   updateMilestone: (goalId: string, milestoneId: string, updates: Partial<Milestone>) => void;
   deleteMilestone: (goalId: string, milestoneId: string) => void;
   toggleMilestone: (goalId: string, milestoneId: string) => void;
-  reorderMilestones: (goalId: string, orderedIds: string[]) => void;
   
   // Status actions
   setGoalStatus: (id: string, status: GoalStatus) => void;
@@ -39,15 +28,9 @@ interface GoalsState {
   setFirstLaunchComplete: () => void;
   
   // Filtering
-  setFilter: (filter: Partial<GoalsState['activeFilters']>) => void;
-  clearFilters: () => void;
-  getFilteredGoals: () => Goal[];
-  
-  // Analytics
-  getGoalAnalytics: () => GoalWithAnalytics[];
-  getCompletionRate: () => number;
-  getAverageCompletionTime: () => number | null;
-  getCategoryDistribution: () => Record<GoalCategory, number>;
+  getGoalsByCategory: (category: GoalCategory) => Goal[];
+  getGoalsByStatus: (status: GoalStatus) => Goal[];
+  getGoalsByPriority: (priority: GoalPriority) => Goal[];
   
   // Reminders
   updateGoalReminder: (id: string, reminderDays: number[] | undefined, reminderTime: string | undefined) => void;
@@ -55,20 +38,16 @@ interface GoalsState {
   // Loading state
   setIsLoading: (isLoading: boolean) => void;
   
-  // Data management
+  // Clear all data
   clearAllData: () => void;
-  importGoals: (goals: Goal[]) => void;
-  exportGoals: () => Goal[];
 }
 
 export const useGoalsStore = create<GoalsState>()(
   persist(
     (set, get) => ({
       goals: [],
-      archivedGoals: [],
       isFirstLaunch: true,
       isLoading: false,
-      activeFilters: {},
       
       setIsLoading: (isLoading) => {
         set({ isLoading });
@@ -110,67 +89,8 @@ export const useGoalsStore = create<GoalsState>()(
       
       deleteGoal: (id) => {
         set(state => ({
-          goals: state.goals.filter(goal => goal.id !== id),
-          archivedGoals: state.archivedGoals.filter(goal => goal.id !== id)
+          goals: state.goals.filter(goal => goal.id !== id)
         }));
-      },
-      
-      archiveGoal: (id) => {
-        const goalToArchive = get().goals.find(goal => goal.id === id);
-        if (!goalToArchive) return;
-        
-        set(state => ({
-          goals: state.goals.filter(goal => goal.id !== id),
-          archivedGoals: [...state.archivedGoals, {
-            ...goalToArchive,
-            updatedAt: new Date().toISOString(),
-            archivedAt: new Date().toISOString()
-          }]
-        }));
-      },
-      
-      restoreGoal: (id) => {
-        const goalToRestore = get().archivedGoals.find(goal => goal.id === id);
-        if (!goalToRestore) return;
-        
-        set(state => ({
-          archivedGoals: state.archivedGoals.filter(goal => goal.id !== id),
-          goals: [...state.goals, {
-            ...goalToRestore,
-            updatedAt: new Date().toISOString(),
-            archivedAt: undefined
-          }]
-        }));
-      },
-      
-      duplicateGoal: (id) => {
-        const goalToDuplicate = get().goals.find(goal => goal.id === id);
-        if (!goalToDuplicate) return '';
-        
-        const now = new Date().toISOString();
-        const newGoal: Goal = {
-          ...goalToDuplicate,
-          id: generateId(),
-          title: `${goalToDuplicate.title} (Copy)`,
-          status: 'not_started',
-          progress: 0,
-          completedAt: undefined,
-          createdAt: now,
-          updatedAt: now,
-          milestones: goalToDuplicate.milestones.map(milestone => ({
-            ...milestone,
-            id: generateId(),
-            completed: false,
-            completedAt: undefined,
-            createdAt: now
-          }))
-        };
-        
-        set(state => ({
-          goals: [...state.goals, newGoal]
-        }));
-        
-        return newGoal.id;
       },
       
       addMilestone: (goalId, title) => {
@@ -282,34 +202,6 @@ export const useGoalsStore = create<GoalsState>()(
         get().updateMilestone(goalId, milestoneId, { completed: !milestone.completed });
       },
       
-      reorderMilestones: (goalId, orderedIds) => {
-        const goal = get().goals.find(g => g.id === goalId);
-        if (!goal) return;
-        
-        // Create a map of milestones by id for quick lookup
-        const milestonesMap = goal.milestones.reduce((acc, milestone) => {
-          acc[milestone.id] = milestone;
-          return acc;
-        }, {} as Record<string, Milestone>);
-        
-        // Create new ordered array of milestones
-        const orderedMilestones = orderedIds
-          .map(id => milestonesMap[id])
-          .filter(Boolean); // Filter out any undefined values
-        
-        set(state => ({
-          goals: state.goals.map(goal => 
-            goal.id === goalId 
-              ? { 
-                  ...goal, 
-                  milestones: orderedMilestones,
-                  updatedAt: new Date().toISOString()
-                } 
-              : goal
-          )
-        }));
-      },
-      
       setGoalStatus: (id, status) => {
         const now = new Date().toISOString();
         const updates: Partial<Goal> = { 
@@ -342,158 +234,21 @@ export const useGoalsStore = create<GoalsState>()(
         });
       },
       
-      setFilter: (filter) => {
-        set(state => ({
-          activeFilters: {
-            ...state.activeFilters,
-            ...filter
-          }
-        }));
+      getGoalsByCategory: (category) => {
+        return get().goals.filter(goal => goal.category === category);
       },
       
-      clearFilters: () => {
-        set({ activeFilters: {} });
+      getGoalsByStatus: (status) => {
+        return get().goals.filter(goal => goal.status === status);
       },
       
-      getFilteredGoals: () => {
-        const { goals, activeFilters } = get();
-        
-        return goals.filter(goal => {
-          // Filter by category
-          if (activeFilters.category && goal.category !== activeFilters.category) {
-            return false;
-          }
-          
-          // Filter by status
-          if (activeFilters.status && goal.status !== activeFilters.status) {
-            return false;
-          }
-          
-          // Filter by priority
-          if (activeFilters.priority && goal.priority !== activeFilters.priority) {
-            return false;
-          }
-          
-          // Filter by search term
-          if (activeFilters.search && activeFilters.search.trim() !== '') {
-            const searchTerm = activeFilters.search.toLowerCase();
-            const matchesTitle = goal.title.toLowerCase().includes(searchTerm);
-            const matchesDescription = goal.description.toLowerCase().includes(searchTerm);
-            const matchesMilestone = goal.milestones.some(m => 
-              m.title.toLowerCase().includes(searchTerm)
-            );
-            
-            if (!matchesTitle && !matchesDescription && !matchesMilestone) {
-              return false;
-            }
-          }
-          
-          return true;
-        });
-      },
-      
-      getGoalAnalytics: () => {
-        const { goals, archivedGoals } = get();
-        const allGoals = [...goals, ...archivedGoals];
-        
-        return allGoals.map(goal => {
-          // Calculate time to completion (if completed)
-          let completionTime = null;
-          if (goal.completedAt && goal.createdAt) {
-            const created = new Date(goal.createdAt).getTime();
-            const completed = new Date(goal.completedAt).getTime();
-            completionTime = Math.round((completed - created) / (1000 * 60 * 60 * 24)); // in days
-          }
-          
-          // Calculate milestone completion rate
-          const totalMilestones = goal.milestones.length;
-          const completedMilestones = goal.milestones.filter(m => m.completed).length;
-          const milestoneCompletionRate = totalMilestones > 0 
-            ? (completedMilestones / totalMilestones) * 100 
-            : 0;
-          
-          return {
-            ...goal,
-            analytics: {
-              completionTime,
-              milestoneCompletionRate,
-              isArchived: Boolean(goal.archivedAt),
-              daysSinceCreation: Math.round(
-                (new Date().getTime() - new Date(goal.createdAt).getTime()) / (1000 * 60 * 60 * 24)
-              )
-            }
-          };
-        });
-      },
-      
-      getCompletionRate: () => {
-        const { goals, archivedGoals } = get();
-        const allGoals = [...goals, ...archivedGoals];
-        
-        if (allGoals.length === 0) return 0;
-        
-        const completedGoals = allGoals.filter(goal => goal.status === 'completed');
-        return (completedGoals.length / allGoals.length) * 100;
-      },
-      
-      getAverageCompletionTime: () => {
-        const { goals, archivedGoals } = get();
-        const allGoals = [...goals, ...archivedGoals];
-        
-        const completedGoals = allGoals.filter(
-          goal => goal.status === 'completed' && goal.completedAt && goal.createdAt
-        );
-        
-        if (completedGoals.length === 0) return null;
-        
-        const totalCompletionTime = completedGoals.reduce((total, goal) => {
-          const created = new Date(goal.createdAt).getTime();
-          const completed = new Date(goal.completedAt!).getTime();
-          const days = (completed - created) / (1000 * 60 * 60 * 24);
-          return total + days;
-        }, 0);
-        
-        return Math.round(totalCompletionTime / completedGoals.length);
-      },
-      
-      getCategoryDistribution: () => {
-        const { goals, archivedGoals } = get();
-        const allGoals = [...goals, ...archivedGoals];
-        
-        const distribution = {} as Record<GoalCategory, number>;
-        
-        // Initialize all categories with 0
-        const categories: GoalCategory[] = [
-          'personal', 'work', 'health', 'finance', 'education', 'social', 'other'
-        ];
-        
-        categories.forEach(category => {
-          distribution[category] = 0;
-        });
-        
-        // Count goals in each category
-        allGoals.forEach(goal => {
-          distribution[goal.category]++;
-        });
-        
-        return distribution;
+      getGoalsByPriority: (priority) => {
+        return get().goals.filter(goal => goal.priority === priority);
       },
       
       clearAllData: () => {
-        set({ 
-          goals: [],
-          archivedGoals: [],
-          activeFilters: {}
-        });
+        set({ goals: [] });
       },
-      
-      importGoals: (goals) => {
-        set({ goals });
-      },
-      
-      exportGoals: () => {
-        return get().goals;
-      }
     }),
     {
       name: 'goals-storage',

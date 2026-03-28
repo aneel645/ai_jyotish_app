@@ -9,14 +9,13 @@ import {
   StyleProp,
   View,
   Platform,
-  Animated,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { FONTS, SPACING } from '@/constants/theme';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
   title: string;
@@ -30,7 +29,6 @@ interface ButtonProps {
   textStyle?: StyleProp<TextStyle>;
   fullWidth?: boolean;
   gradient?: boolean;
-  animated?: boolean;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -45,32 +43,8 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   fullWidth = false,
   gradient = false,
-  animated = false,
 }) => {
   const { colors } = useThemeStore();
-  
-  // Animation values
-  const scaleAnim = React.useRef(new Animated.Value(1)).current;
-  
-  const handlePressIn = () => {
-    if (animated && !disabled && !loading) {
-      Animated.spring(scaleAnim, {
-        toValue: 0.95,
-        useNativeDriver: true,
-      }).start();
-    }
-  };
-  
-  const handlePressOut = () => {
-    if (animated && !disabled && !loading) {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 5,
-        tension: 40,
-        useNativeDriver: true,
-      }).start();
-    }
-  };
   
   // Determine button styles based on variant
   const getButtonStyles = (): ViewStyle => {
@@ -85,10 +59,6 @@ export const Button: React.FC<ButtonProps> = ({
     
     // Size variations
     switch (size) {
-      case 'xs':
-        baseStyle.paddingVertical = SPACING.xs / 2;
-        baseStyle.paddingHorizontal = SPACING.sm;
-        break;
       case 'sm':
         baseStyle.paddingVertical = SPACING.xs;
         baseStyle.paddingHorizontal = SPACING.md;
@@ -122,11 +92,6 @@ export const Button: React.FC<ButtonProps> = ({
           ...baseStyle,
           backgroundColor: 'transparent',
         };
-      case 'danger':
-        return {
-          ...baseStyle,
-          backgroundColor: gradient ? 'transparent' : colors.error,
-        };
       case 'primary':
       default:
         return {
@@ -144,9 +109,6 @@ export const Button: React.FC<ButtonProps> = ({
     
     // Size variations
     switch (size) {
-      case 'xs':
-        baseStyle.fontSize = FONTS.sizes.xs;
-        break;
       case 'sm':
         baseStyle.fontSize = FONTS.sizes.sm;
         break;
@@ -165,11 +127,6 @@ export const Button: React.FC<ButtonProps> = ({
         return {
           ...baseStyle,
           color: colors.primary,
-        };
-      case 'danger':
-        return {
-          ...baseStyle,
-          color: '#FFFFFF',
         };
       case 'primary':
       case 'secondary':
@@ -199,28 +156,18 @@ export const Button: React.FC<ButtonProps> = ({
     </>
   );
   
-  const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
-  
-  if (gradient && (variant === 'primary' || variant === 'secondary' || variant === 'danger')) {
-    // Determine gradient colors based on variant
-    const gradientColorsArray: [string, string] = 
-      variant === 'primary' 
-        ? [colors.primary, '#3755E0'] // Gradient for primary
-        : variant === 'secondary'
-          ? [colors.secondary, '#E5007A'] // Gradient for secondary
-          : [colors.error, '#FF3B30']; // Gradient for danger
+  if (gradient && (variant === 'primary' || variant === 'secondary')) {
+    // Fix: Ensure colors is a tuple with at least two elements
+    const gradientColorsArray: [string, string] = variant === 'primary' 
+      ? [colors.primary, '#3755E0'] // Gradient for primary
+      : [colors.secondary, '#E5007A']; // Gradient for secondary
       
     return (
-      <AnimatedTouchable
+      <TouchableOpacity
         onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
         disabled={disabled || loading}
         activeOpacity={0.8}
-        style={[
-          { transform: [{ scale: scaleAnim }] },
-          style
-        ]}
+        style={[style]}
       >
         <LinearGradient
           colors={gradientColorsArray}
@@ -230,25 +177,19 @@ export const Button: React.FC<ButtonProps> = ({
         >
           {renderButtonContent()}
         </LinearGradient>
-      </AnimatedTouchable>
+      </TouchableOpacity>
     );
   }
   
   return (
-    <AnimatedTouchable
-      style={[
-        getButtonStyles(), 
-        { transform: [{ scale: scaleAnim }] },
-        style
-      ]}
+    <TouchableOpacity
+      style={[getButtonStyles(), style]}
       onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
       disabled={disabled || loading}
       activeOpacity={0.8}
     >
       {renderButtonContent()}
-    </AnimatedTouchable>
+    </TouchableOpacity>
   );
 };
 
