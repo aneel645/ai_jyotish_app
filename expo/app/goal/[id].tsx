@@ -108,29 +108,35 @@ export default function GoalDetailScreen() {
     
     Alert.alert(
       "Delete Goal",
-      "Are you sure you want to delete this goal?",
+      "Are you sure you want to delete this goal? This action cannot be undone.",
       [
         {
           text: "Cancel",
           style: "cancel",
-          onPress: () => setIsDeleting(false)
+          onPress: () => {
+            setIsDeleting(false);
+            setShowOptions(false);
+          }
         },
         {
           text: "Delete",
           style: "destructive",
           onPress: () => {
             // Cancel any scheduled notifications for this goal
-            if (goal.reminderDays && goal.reminderTime) {
+            if (Platform.OS !== 'web' && goal.reminderDays && goal.reminderTime) {
               cancelGoalReminder(goal.id);
             }
             
+            // Delete the goal
             deleteGoal(goal.id);
+            
+            // Navigate back
             router.back();
           }
         }
       ]
     );
-  }, [goal.id, deleteGoal, router]);
+  }, [goal, deleteGoal, router]);
   
   const handleAddMilestone = useCallback(() => {
     if (newMilestone.trim()) {
@@ -153,7 +159,22 @@ export default function GoalDetailScreen() {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    deleteMilestone(goal.id, milestoneId);
+    
+    Alert.alert(
+      "Delete Milestone",
+      "Are you sure you want to delete this milestone?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => deleteMilestone(goal.id, milestoneId)
+        }
+      ]
+    );
   }, [goal.id, deleteMilestone]);
   
   const handleStatusChange = useCallback((status: GoalStatus) => {
@@ -173,9 +194,9 @@ export default function GoalDetailScreen() {
     updateGoalReminder(goal.id, days, time);
     
     // Schedule notification
-    if (days.length > 0 && time) {
+    if (Platform.OS !== 'web' && days.length > 0 && time) {
       scheduleGoalReminder(goal.id, goal.title, days, time);
-    } else {
+    } else if (Platform.OS !== 'web') {
       cancelGoalReminder(goal.id);
     }
     
@@ -184,13 +205,14 @@ export default function GoalDetailScreen() {
   
   const handleCancelReminder = useCallback(() => {
     updateGoalReminder(goal.id, undefined, undefined);
-    cancelGoalReminder(goal.id);
     
     if (Platform.OS !== 'web') {
+      cancelGoalReminder(goal.id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
     
     Alert.alert("Reminder Cancelled", "Notifications for this goal have been turned off.");
+    setShowOptions(false);
   }, [goal.id, updateGoalReminder]);
   
   // Determine badge variant based on priority

@@ -1,0 +1,6 @@
+{
+  "id": "dkdyyr3vq4h5tbpnn5vic",
+  "role": "user",
+  "content": "I think delete logic is not completely implemented, implement it perfectly .\n\nPlease fix the following errors:\nutils/notifications.ts(58,11): error TS2322: Type '{ weekday: number; hour: number; minute: number; repeats: true; }' is not assignable to type 'NotificationTriggerInput'.\nProperty 'type' is missing in type '{ weekday: number; hour: number; minute: number; repeats: true; }' but required in type 'CalendarTriggerInput'.\nutils/notifications.ts(100,9): error TS2322: Type '{ weekday: number; hour: number; minute: number; repeats: true; }' is not assignable to type 'NotificationTriggerInput'.\nProperty 'type' is missing in type '{ weekday: number; hour: number; minute: number; repeats: true; }' but required in type 'CalendarTriggerInput'.",
+  "attachments": []
+}

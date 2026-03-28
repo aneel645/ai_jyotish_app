@@ -56,6 +56,7 @@ export const scheduleGoalReminder = async (
     const identifier = `goal-reminder-${goalId}-day-${day}`;
     
     const trigger: Notifications.NotificationTriggerInput = {
+      type: 'calendar',
       weekday: day + 1, // Notification API uses 1-7 for days (Sunday is 1)
       hour: hours,
       minute: minutes,
@@ -98,6 +99,7 @@ export const scheduleWeeklyProgressNotification = async (): Promise<void> => {
   
   // Schedule for Sunday at 9 AM
   const trigger: Notifications.NotificationTriggerInput = {
+    type: 'calendar',
     weekday: 1, // Sunday
     hour: 9,
     minute: 0,

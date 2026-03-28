@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Plus, Filter, Search, Target } from 'lucide-react-native';
+import { Plus, Filter, Search, ListTodo } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useThemeStore } from '@/store/theme-store';
@@ -171,7 +171,7 @@ export default function GoalsScreen() {
           ? "Try adjusting your filters"
           : "Start by adding your first goal"
       }
-      icon={<Target size={40} color={colors.primary} />}
+      icon={<ListTodo size={40} color={colors.primary} />}
       actionLabel={
         searchQuery || selectedCategory !== 'all'
           ? "Clear Filters"

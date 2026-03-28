@@ -160,6 +160,12 @@ export const useGoalsStore = create<GoalsState>()(
       },
       
       deleteMilestone: (goalId, milestoneId) => {
+        const goal = get().goals.find(g => g.id === goalId);
+        if (!goal) return;
+        
+        const milestone = goal.milestones.find(m => m.id === milestoneId);
+        if (!milestone) return;
+        
         set(state => ({
           goals: state.goals.map(goal => 
             goal.id === goalId 
@@ -173,12 +179,10 @@ export const useGoalsStore = create<GoalsState>()(
         }));
         
         // Update goal progress after deleting milestone
-        const goal = get().goals.find(g => g.id === goalId);
-        if (goal) {
-          const totalMilestones = goal.milestones.length - 1; // -1 because we're deleting one
-          const completedMilestones = goal.milestones
-            .filter(m => m.id !== milestoneId && m.completed)
-            .length;
+        const updatedGoal = get().goals.find(g => g.id === goalId);
+        if (updatedGoal) {
+          const totalMilestones = updatedGoal.milestones.length;
+          const completedMilestones = updatedGoal.milestones.filter(m => m.completed).length;
           
           const progress = totalMilestones > 0 
             ? Math.round((completedMilestones / totalMilestones) * 100) 
