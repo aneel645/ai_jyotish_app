@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   MoreVertical,
 } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -56,6 +57,7 @@ export default function GoalDetailScreen() {
           title="Go Back"
           onPress={() => router.back()}
           style={styles.backButton}
+          gradient={true}
         />
       </SafeAreaView>
     );
@@ -181,6 +183,7 @@ export default function GoalDetailScreen() {
                     { 
                       backgroundColor: colors.card,
                       borderColor: colors.border,
+                      ...styles.optionsShadow,
                     }
                   ]}
                 >
@@ -221,7 +224,7 @@ export default function GoalDetailScreen() {
                   )}
                   
                   <TouchableOpacity 
-                    style={[styles.optionItem, styles.deleteOption]}
+                    style={[styles.optionItem, styles.deleteOption, { borderTopColor: colors.divider }]}
                     onPress={handleDeleteGoal}
                   >
                     <Trash2 size={16} color={colors.secondary} />
@@ -279,7 +282,11 @@ export default function GoalDetailScreen() {
             ) : null}
           </View>
           
-          <Card style={styles.progressCard}>
+          <Card 
+            style={styles.progressCard}
+            gradient={true}
+            gradientColors={[colors.primary + '10', colors.secondary + '05']}
+          >
             <View style={styles.progressHeader}>
               <Text style={[styles.progressTitle, { color: colors.text }]}>
                 Progress
@@ -293,12 +300,13 @@ export default function GoalDetailScreen() {
               progress={goal.progress} 
               color={category.color}
               height={10}
+              gradient={true}
             />
           </Card>
           
           <Card style={styles.infoCard}>
             <View style={styles.infoItem}>
-              <View style={styles.infoIconContainer}>
+              <View style={[styles.infoIconContainer, { backgroundColor: colors.cardAlt }]}>
                 <Calendar size={20} color={colors.primary} />
               </View>
               <View>
@@ -313,7 +321,7 @@ export default function GoalDetailScreen() {
             
             {goal.endDate && (
               <View style={styles.infoItem}>
-                <View style={styles.infoIconContainer}>
+                <View style={[styles.infoIconContainer, { backgroundColor: colors.cardAlt }]}>
                   <Calendar size={20} color={colors.primary} />
                 </View>
                 <View>
@@ -329,7 +337,7 @@ export default function GoalDetailScreen() {
             
             {daysRemaining !== null && (
               <View style={styles.infoItem}>
-                <View style={styles.infoIconContainer}>
+                <View style={[styles.infoIconContainer, { backgroundColor: colors.cardAlt }]}>
                   <Clock size={20} color={colors.primary} />
                 </View>
                 <View>
@@ -433,6 +441,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginBottom: SPACING.sm,
+    gap: SPACING.xs,
   },
   title: {
     fontSize: FONTS.sizes.xxl,
@@ -441,6 +450,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: FONTS.sizes.md,
+    lineHeight: 22,
   },
   progressCard: {
     marginBottom: SPACING.md,
@@ -468,13 +478,12 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   infoIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SPACING.md,
-    backgroundColor: 'rgba(0, 0, 0, 0.05)',
   },
   infoLabel: {
     fontSize: FONTS.sizes.sm,
@@ -535,6 +544,13 @@ const styles = StyleSheet.create({
     padding: SPACING.xs,
     zIndex: 1000,
   },
+  optionsShadow: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 5,
+  },
   optionItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -547,7 +563,6 @@ const styles = StyleSheet.create({
   },
   deleteOption: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.05)',
     marginTop: SPACING.xs,
     paddingTop: SPACING.sm,
   },

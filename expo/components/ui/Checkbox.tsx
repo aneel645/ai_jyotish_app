@@ -6,7 +6,8 @@ import {
   Text, 
   ViewStyle, 
   TextStyle, 
-  StyleProp 
+  StyleProp,
+  Animated,
 } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useThemeStore } from '@/store/theme-store';
@@ -29,7 +30,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   disabled = false,
   style,
   labelStyle,
-  size = 20,
+  size = 22,
 }) => {
   const { colors } = useThemeStore();
   
@@ -54,7 +55,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       >
         {checked && (
           <Check 
-            size={size - 4} 
+            size={size - 6} 
             color="#FFFFFF" 
             strokeWidth={3}
           />

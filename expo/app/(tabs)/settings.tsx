@@ -22,6 +22,7 @@ import {
   Trash2,
   ChevronRight,
 } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -67,12 +68,13 @@ export default function SettingsScreen() {
     <TouchableOpacity
       style={[
         styles.settingItem,
-        { borderBottomColor: colors.border }
+        { borderBottomColor: colors.divider }
       ]}
       onPress={onPress}
       disabled={!onPress}
+      activeOpacity={0.7}
     >
-      <View style={styles.settingIconContainer}>
+      <View style={[styles.settingIconContainer, { backgroundColor: colors.cardAlt }]}>
         {icon}
       </View>
       
@@ -96,9 +98,18 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView style={styles.scrollView}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          Settings
-        </Text>
+        <View style={styles.headerContainer}>
+          <LinearGradient
+            colors={[colors.primary + '20', 'transparent']}
+            style={styles.headerGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          >
+            <Text style={[styles.title, { color: colors.text }]}>
+              Settings
+            </Text>
+          </LinearGradient>
+        </View>
         
         {/* Appearance */}
         <Text style={[styles.sectionTitle, { color: colors.subtext }]}>
@@ -279,23 +290,30 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    padding: SPACING.md,
+  },
+  headerContainer: {
+    marginBottom: SPACING.md,
+  },
+  headerGradient: {
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
+    paddingHorizontal: SPACING.md,
   },
   title: {
     fontSize: FONTS.sizes.xxl,
     fontWeight: FONTS.weights.bold as any,
-    marginBottom: SPACING.md,
   },
   sectionTitle: {
     fontSize: FONTS.sizes.sm,
     fontWeight: FONTS.weights.semibold as any,
     marginTop: SPACING.md,
     marginBottom: SPACING.sm,
-    marginLeft: SPACING.xs,
+    marginLeft: SPACING.md,
   },
   card: {
     padding: 0,
     overflow: 'hidden',
+    marginHorizontal: SPACING.md,
   },
   settingItem: {
     flexDirection: 'row',
@@ -305,9 +323,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   settingIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SPACING.md,
@@ -327,17 +345,17 @@ const styles = StyleSheet.create({
     padding: SPACING.xs,
   },
   radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   footer: {
     marginTop: SPACING.xl,

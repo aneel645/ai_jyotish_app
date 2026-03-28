@@ -42,6 +42,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           title={actionLabel}
           onPress={onAction}
           style={styles.button}
+          gradient={true}
         />
       )}
     </View>
@@ -56,9 +57,12 @@ const styles = StyleSheet.create({
   },
   iconContainer: {
     marginBottom: SPACING.md,
+    padding: SPACING.md,
+    backgroundColor: 'rgba(0, 0, 0, 0.03)',
+    borderRadius: 50,
   },
   title: {
-    fontSize: FONTS.sizes.lg,
+    fontSize: FONTS.sizes.xl,
     fontWeight: FONTS.weights.semibold as any,
     textAlign: 'center',
     marginBottom: SPACING.sm,
@@ -67,6 +71,7 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.md,
     textAlign: 'center',
     marginBottom: SPACING.lg,
+    lineHeight: 22,
   },
   button: {
     marginTop: SPACING.md,

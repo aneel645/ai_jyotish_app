@@ -5,9 +5,11 @@ import {
   FlatList, 
   useWindowDimensions,
   Animated,
+  ImageBackground,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
@@ -77,13 +79,26 @@ export default function OnboardingIndex() {
         <FlatList
           data={onboardingData}
           renderItem={({ item, index }) => (
-            <OnboardingScreen
-              title={item.title}
-              description={item.description}
-              image={item.image}
-              showSkip={index < onboardingData.length - 1}
-              onSkip={completeOnboarding}
-            />
+            <View style={{ width }}>
+              <ImageBackground
+                source={item.image}
+                style={styles.imageBackground}
+                resizeMode="cover"
+              >
+                <LinearGradient
+                  colors={['transparent', 'rgba(0,0,0,0.7)', colors.background]}
+                  style={styles.gradient}
+                >
+                  <OnboardingScreen
+                    title={item.title}
+                    description={item.description}
+                    image={item.image}
+                    showSkip={index < onboardingData.length - 1}
+                    onSkip={completeOnboarding}
+                  />
+                </LinearGradient>
+              </ImageBackground>
+            </View>
           )}
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -143,6 +158,7 @@ export default function OnboardingIndex() {
           title={currentIndex === onboardingData.length - 1 ? "Get Started" : "Next"}
           onPress={nextSlide}
           style={styles.button}
+          gradient={true}
         />
       </View>
     </SafeAreaView>
@@ -156,8 +172,22 @@ const styles = StyleSheet.create({
   flatlistContainer: {
     flex: 1,
   },
+  imageBackground: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+  },
+  gradient: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    paddingBottom: 100,
+  },
   footer: {
     padding: SPACING.xl,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
   indicatorContainer: {
     flexDirection: 'row',

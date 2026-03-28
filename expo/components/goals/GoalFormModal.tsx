@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { X, Calendar, Clock } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Goal, GoalCategory, GoalPriority } from '@/types/goal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -161,7 +162,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        style={styles.modalContainer}
+        style={[styles.modalContainer, { backgroundColor: colors.overlay }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View 
@@ -173,14 +174,22 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             }
           ]}
         >
-          <View style={styles.modalHeader}>
+          <LinearGradient
+            colors={[colors.primary + '10', 'transparent']}
+            style={styles.modalHeader}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          >
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {title}
             </Text>
-            <TouchableOpacity onPress={onClose}>
-              <X size={24} color={colors.text} />
+            <TouchableOpacity 
+              onPress={onClose}
+              style={[styles.closeButton, { backgroundColor: colors.cardAlt }]}
+            >
+              <X size={20} color={colors.text} />
             </TouchableOpacity>
-          </View>
+          </LinearGradient>
           
           <ScrollView 
             style={styles.scrollView}
@@ -358,7 +367,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
             </View>
           </ScrollView>
           
-          <View style={styles.footer}>
+          <View style={[styles.footer, { borderTopColor: colors.divider }]}>
             <Button
               title="Cancel"
               onPress={onClose}
@@ -369,6 +378,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
               title={initialData ? 'Update Goal' : 'Create Goal'}
               onPress={handleSubmit}
               style={styles.submitButton}
+              gradient={true}
             />
           </View>
         </View>
@@ -395,7 +405,6 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   modalContent: {
     borderTopLeftRadius: 24,
@@ -410,6 +419,13 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(0, 0, 0, 0.05)',
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalTitle: {
     fontSize: FONTS.sizes.xl,
@@ -478,7 +494,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: SPACING.sm,
-    height: 48,
+    height: 50,
   },
   dateText: {
     marginLeft: SPACING.xs,
@@ -492,7 +508,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.05)',
   },
   cancelButton: {
     flex: 1,

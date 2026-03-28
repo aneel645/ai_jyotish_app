@@ -7,7 +7,10 @@ import {
   ViewStyle,
   TextStyle,
   StyleProp,
+  View,
+  Platform,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { FONTS, SPACING } from '@/constants/theme';
 
@@ -25,6 +28,7 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   fullWidth?: boolean;
+  gradient?: boolean;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -38,6 +42,7 @@ export const Button: React.FC<ButtonProps> = ({
   style,
   textStyle,
   fullWidth = false,
+  gradient = false,
 }) => {
   const { colors } = useThemeStore();
   
@@ -73,7 +78,7 @@ export const Button: React.FC<ButtonProps> = ({
       case 'secondary':
         return {
           ...baseStyle,
-          backgroundColor: colors.secondary,
+          backgroundColor: gradient ? 'transparent' : colors.secondary,
         };
       case 'outline':
         return {
@@ -91,7 +96,7 @@ export const Button: React.FC<ButtonProps> = ({
       default:
         return {
           ...baseStyle,
-          backgroundColor: colors.primary,
+          backgroundColor: gradient ? 'transparent' : colors.primary,
         };
     }
   };
@@ -133,13 +138,8 @@ export const Button: React.FC<ButtonProps> = ({
     }
   };
   
-  return (
-    <TouchableOpacity
-      style={[getButtonStyles(), style]}
-      onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.8}
-    >
+  const renderButtonContent = () => (
+    <>
       {loading ? (
         <ActivityIndicator 
           size="small" 
@@ -147,14 +147,56 @@ export const Button: React.FC<ButtonProps> = ({
         />
       ) : (
         <>
-          {icon && <>{icon}</>}
-          <Text style={[getTextStyles(), icon && { marginLeft: SPACING.xs }, textStyle]}>
+          {icon && <View style={styles.iconContainer}>{icon}</View>}
+          <Text style={[getTextStyles(), textStyle]}>
             {title}
           </Text>
         </>
       )}
+    </>
+  );
+  
+  if (gradient && (variant === 'primary' || variant === 'secondary')) {
+    const gradientColors = variant === 'primary' 
+      ? [colors.primary, '#3755E0'] // Gradient for primary
+      : [colors.secondary, '#E5007A']; // Gradient for secondary
+      
+    return (
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={disabled || loading}
+        activeOpacity={0.8}
+        style={[style]}
+      >
+        <LinearGradient
+          colors={gradientColors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[getButtonStyles(), styles.gradient]}
+        >
+          {renderButtonContent()}
+        </LinearGradient>
+      </TouchableOpacity>
+    );
+  }
+  
+  return (
+    <TouchableOpacity
+      style={[getButtonStyles(), style]}
+      onPress={onPress}
+      disabled={disabled || loading}
+      activeOpacity={0.8}
+    >
+      {renderButtonContent()}
     </TouchableOpacity>
   );
 };
 
-const styles = StyleSheet.create({});
+const styles = StyleSheet.create({
+  iconContainer: {
+    marginRight: SPACING.xs,
+  },
+  gradient: {
+    borderRadius: 12,
+  }
+});

@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Filter, Search, Target } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -71,17 +72,27 @@ export default function GoalsScreen() {
   }, [goals, searchQuery, selectedCategory]);
   
   const renderHeader = () => (
-    <View style={styles.header}>
-      <Text style={[styles.title, { color: colors.text }]}>
-        Your Goals
-      </Text>
-      
-      <Button
-        title="Add Goal"
-        onPress={() => setShowAddModal(true)}
-        icon={<Plus size={18} color="#FFFFFF" />}
-        size="sm"
-      />
+    <View style={styles.headerContainer}>
+      <LinearGradient
+        colors={[colors.primary + '10', 'transparent']}
+        style={styles.headerGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+      >
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.text }]}>
+            Your Goals
+          </Text>
+          
+          <Button
+            title="Add Goal"
+            onPress={() => setShowAddModal(true)}
+            icon={<Plus size={18} color="#FFFFFF" />}
+            size="sm"
+            gradient={true}
+          />
+        </View>
+      </LinearGradient>
     </View>
   );
   
@@ -211,11 +222,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  headerContainer: {
+    marginBottom: SPACING.md,
+  },
+  headerGradient: {
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: SPACING.md,
     paddingHorizontal: SPACING.md,
   },
   title: {

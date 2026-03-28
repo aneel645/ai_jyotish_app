@@ -5,7 +5,9 @@ import {
   ViewStyle, 
   StyleProp,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { SPACING } from '@/constants/theme';
 
@@ -14,6 +16,9 @@ interface CardProps {
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   padding?: boolean;
+  gradient?: boolean;
+  gradientColors?: string[];
+  elevated?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -21,6 +26,9 @@ export const Card: React.FC<CardProps> = ({
   style,
   onPress,
   padding = true,
+  gradient = false,
+  gradientColors,
+  elevated = true,
 }) => {
   const { colors, shadows } = useThemeStore();
   
@@ -30,7 +38,23 @@ export const Card: React.FC<CardProps> = ({
     padding: padding ? SPACING.md : 0,
     borderWidth: 1,
     borderColor: colors.border,
-    ...shadows.small,
+    ...(elevated ? shadows.medium : {}),
+  };
+  
+  const renderContent = () => {
+    if (gradient) {
+      return (
+        <LinearGradient
+          colors={gradientColors || [colors.primary + '20', colors.secondary + '10']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.gradient, { borderRadius: 16 }]}
+        >
+          {children}
+        </LinearGradient>
+      );
+    }
+    return children;
   };
   
   if (onPress) {
@@ -40,16 +64,21 @@ export const Card: React.FC<CardProps> = ({
         onPress={onPress}
         activeOpacity={0.7}
       >
-        {children}
+        {renderContent()}
       </TouchableOpacity>
     );
   }
   
   return (
     <View style={[cardStyle, style]}>
-      {children}
+      {renderContent()}
     </View>
   );
 };
 
-const styles = StyleSheet.create({});
+const styles = StyleSheet.create({
+  gradient: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+});

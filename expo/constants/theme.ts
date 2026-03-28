@@ -31,35 +31,49 @@ export const FONTS = {
 export const SHADOWS = {
   light: {
     small: {
-      shadowColor: colors.light.cardShadow,
+      shadowColor: "#000",
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
+      shadowOpacity: 0.05,
       shadowRadius: 3,
       elevation: 2,
     },
     medium: {
-      shadowColor: colors.light.cardShadow,
+      shadowColor: "#000",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
+      shadowOpacity: 0.08,
       shadowRadius: 6,
       elevation: 4,
     },
+    large: {
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 6,
+    }
   },
   dark: {
     small: {
-      shadowColor: colors.dark.cardShadow,
+      shadowColor: "#000",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.2,
       shadowRadius: 3,
       elevation: 2,
     },
     medium: {
-      shadowColor: colors.dark.cardShadow,
+      shadowColor: "#000",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.2,
+      shadowOpacity: 0.25,
       shadowRadius: 6,
       elevation: 4,
     },
+    large: {
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 6,
+    }
   },
 };
 

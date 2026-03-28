@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Animated } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import { Milestone } from '@/types/goal';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -21,7 +21,7 @@ export const MilestoneItem: React.FC<MilestoneItemProps> = ({
   const { colors } = useThemeStore();
   
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { borderBottomColor: colors.divider }]}>
       <View style={styles.checkboxContainer}>
         <Checkbox
           checked={milestone.completed}
@@ -44,7 +44,7 @@ export const MilestoneItem: React.FC<MilestoneItemProps> = ({
         </Text>
         
         {milestone.completed && milestone.completedAt && (
-          <Text style={[styles.date, { color: colors.subtext }]}>
+          <Text style={[styles.date, { color: colors.success }]}>
             Completed on {formatDate(milestone.completedAt)}
           </Text>
         )}
@@ -67,7 +67,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 0, 0, 0.05)',
   },
   checkboxContainer: {
     marginRight: SPACING.sm,
@@ -81,7 +80,8 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: FONTS.sizes.xs,
-    marginTop: 2,
+    marginTop: 4,
+    fontWeight: FONTS.weights.medium as any,
   },
   deleteButton: {
     padding: SPACING.xs,

@@ -64,11 +64,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONTS.sizes.sm,
+    fontWeight: FONTS.weights.medium as any,
   },
   iconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },

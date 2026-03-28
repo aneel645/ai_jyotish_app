@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Platform } from 'react-native';
 import { Calendar, Clock } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Goal } from '@/types/goal';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -58,6 +59,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress }) => {
     <Card 
       style={styles.card} 
       onPress={() => onPress(goal)}
+      elevated={true}
     >
       <View style={styles.header}>
         <Badge 
@@ -93,6 +95,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress }) => {
         <ProgressBar 
           progress={goal.progress} 
           color={category.color}
+          gradient={true}
         />
         <Text style={[styles.progressText, { color: colors.subtext }]}>
           {goal.progress}%
@@ -145,7 +148,9 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress }) => {
 const styles = StyleSheet.create({
   card: {
     marginBottom: SPACING.md,
-    marginHorizontal: SPACING.md,
+    marginHorizontal: SPACING.xs,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -161,6 +166,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: FONTS.sizes.md,
     marginBottom: SPACING.md,
+    lineHeight: 22,
   },
   progressContainer: {
     flexDirection: 'row',
@@ -170,6 +176,7 @@ const styles = StyleSheet.create({
   progressText: {
     fontSize: FONTS.sizes.sm,
     marginLeft: SPACING.sm,
+    fontWeight: FONTS.weights.medium as any,
   },
   footer: {
     flexDirection: 'row',

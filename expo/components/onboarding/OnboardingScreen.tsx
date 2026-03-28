@@ -35,20 +35,12 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   
   return (
     <View style={styles.container}>
-      <View style={styles.imageContainer}>
-        <Image 
-          source={image} 
-          style={[styles.image, { width: width * 0.8 }]} 
-          resizeMode="contain"
-        />
-      </View>
-      
       <View style={styles.contentContainer}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Text style={[styles.title, { color: '#FFFFFF' }]}>
           {title}
         </Text>
         
-        <Text style={[styles.description, { color: colors.subtext }]}>
+        <Text style={[styles.description, { color: '#FFFFFF' }]}>
           {description}
         </Text>
       </View>
@@ -59,6 +51,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             title={buttonLabel}
             onPress={onButtonPress}
             fullWidth
+            gradient={true}
           />
         )}
         
@@ -68,6 +61,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             onPress={onSkip}
             variant="ghost"
             style={styles.skipButton}
+            textStyle={{ color: '#FFFFFF' }}
           />
         )}
       </View>
@@ -78,32 +72,30 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     padding: SPACING.xl,
   },
-  imageContainer: {
-    flex: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  image: {
-    height: '80%',
-  },
   contentContainer: {
-    flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: SPACING.xl,
   },
   title: {
     fontSize: FONTS.sizes.xxxl,
     fontWeight: FONTS.weights.bold as any,
     textAlign: 'center',
     marginBottom: SPACING.md,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
   description: {
     fontSize: FONTS.sizes.lg,
     textAlign: 'center',
     paddingHorizontal: SPACING.md,
+    lineHeight: 24,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
   footer: {
     marginTop: SPACING.xl,

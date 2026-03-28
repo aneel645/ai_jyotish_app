@@ -6,10 +6,12 @@ import {
   ScrollView, 
   TouchableOpacity,
   RefreshControl,
+  ImageBackground,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Plus, TrendingUp, CheckCircle, Clock, Target } from 'lucide-react-native';
+import { Plus, TrendingUp, CheckCircle, Clock, Target, ChevronRight } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -89,22 +91,32 @@ export default function HomeScreen() {
           />
         }
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={[styles.greeting, { color: colors.text }]}>
-              Hello there!
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.subtext }]}>
-              Track your goals and achieve more
-            </Text>
-          </View>
-          
-          <Button
-            title="Add Goal"
-            onPress={() => setShowAddModal(true)}
-            icon={<Plus size={18} color="#FFFFFF" />}
-            size="sm"
-          />
+        <View style={styles.headerContainer}>
+          <LinearGradient
+            colors={[colors.primary + '20', 'transparent']}
+            style={styles.headerGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          >
+            <View style={styles.header}>
+              <View>
+                <Text style={[styles.greeting, { color: colors.text }]}>
+                  Hello there!
+                </Text>
+                <Text style={[styles.subtitle, { color: colors.subtext }]}>
+                  Track your goals and achieve more
+                </Text>
+              </View>
+              
+              <Button
+                title="Add Goal"
+                onPress={() => setShowAddModal(true)}
+                icon={<Plus size={18} color="#FFFFFF" />}
+                size="sm"
+                gradient={true}
+              />
+            </View>
+          </LinearGradient>
         </View>
         
         {/* In Progress Goals */}
@@ -117,10 +129,14 @@ export default function HomeScreen() {
               </Text>
             </View>
             
-            <TouchableOpacity onPress={() => router.push('/goals')}>
+            <TouchableOpacity 
+              onPress={() => router.push('/goals')}
+              style={styles.seeAllButton}
+            >
               <Text style={[styles.seeAll, { color: colors.primary }]}>
                 See All
               </Text>
+              <ChevronRight size={16} color={colors.primary} />
             </TouchableOpacity>
           </View>
           
@@ -203,14 +219,19 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    padding: SPACING.md,
+  },
+  headerContainer: {
+    marginBottom: SPACING.lg,
+  },
+  headerGradient: {
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: SPACING.lg,
-    paddingHorizontal: SPACING.xs,
+    paddingHorizontal: SPACING.md,
   },
   greeting: {
     fontSize: FONTS.sizes.xxl,
@@ -222,13 +243,14 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: SPACING.xl,
+    paddingHorizontal: SPACING.xs,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.md,
-    paddingHorizontal: SPACING.xs,
+    paddingHorizontal: SPACING.sm,
   },
   sectionTitleContainer: {
     flexDirection: 'row',
@@ -239,7 +261,12 @@ const styles = StyleSheet.create({
     fontWeight: FONTS.weights.semibold as any,
     marginLeft: SPACING.xs,
   },
+  seeAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   seeAll: {
     fontSize: FONTS.sizes.sm,
+    fontWeight: FONTS.weights.medium as any,
   },
 });

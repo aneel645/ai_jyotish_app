@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View, ViewStyle, TextStyle, StyleProp } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { FONTS, SPACING } from '@/constants/theme';
 
-type BadgeVariant = 'default' | 'outline' | 'success' | 'warning' | 'error';
+type BadgeVariant = 'default' | 'outline' | 'success' | 'warning' | 'error' | 'gradient';
 type BadgeSize = 'sm' | 'md';
 
 interface BadgeProps {
@@ -13,6 +14,7 @@ interface BadgeProps {
   icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  gradientColors?: string[];
 }
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -22,6 +24,7 @@ export const Badge: React.FC<BadgeProps> = ({
   icon,
   style,
   textStyle,
+  gradientColors,
 }) => {
   const { colors } = useThemeStore();
   
@@ -67,6 +70,11 @@ export const Badge: React.FC<BadgeProps> = ({
           ...baseStyle,
           backgroundColor: colors.secondary + '20',
         };
+      case 'gradient':
+        return {
+          ...baseStyle,
+          // Gradient is applied separately
+        };
       case 'default':
       default:
         return {
@@ -107,6 +115,11 @@ export const Badge: React.FC<BadgeProps> = ({
           ...baseStyle,
           color: colors.secondary,
         };
+      case 'gradient':
+        return {
+          ...baseStyle,
+          color: '#FFFFFF',
+        };
       case 'default':
       default:
         return {
@@ -115,6 +128,20 @@ export const Badge: React.FC<BadgeProps> = ({
         };
     }
   };
+  
+  if (variant === 'gradient') {
+    return (
+      <LinearGradient
+        colors={gradientColors || [colors.primary, colors.secondary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={[getBadgeStyles(), style]}
+      >
+        {icon && <View style={styles.iconContainer}>{icon}</View>}
+        <Text style={[getTextStyles(), textStyle]}>{label}</Text>
+      </LinearGradient>
+    );
+  }
   
   return (
     <View style={[getBadgeStyles(), style]}>

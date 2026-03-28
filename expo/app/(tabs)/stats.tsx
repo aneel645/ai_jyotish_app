@@ -19,6 +19,7 @@ import {
   Dumbbell,
   Heart,
 } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -67,9 +68,18 @@ export default function StatsScreen() {
           />
         }
       >
-        <Text style={[styles.title, { color: colors.text }]}>
-          Your Progress
-        </Text>
+        <View style={styles.headerContainer}>
+          <LinearGradient
+            colors={[colors.primary + '20', 'transparent']}
+            style={styles.headerGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          >
+            <Text style={[styles.title, { color: colors.text }]}>
+              Your Progress
+            </Text>
+          </LinearGradient>
+        </View>
         
         {/* Overview Stats */}
         <View style={styles.statsGrid}>
@@ -103,7 +113,7 @@ export default function StatsScreen() {
         </View>
         
         {/* Completion Rate */}
-        <Card style={styles.completionCard}>
+        <Card style={styles.completionCard} gradient={true} gradientColors={[colors.primary + '10', colors.secondary + '05']}>
           <View style={styles.completionHeader}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
               Completion Rate
@@ -119,6 +129,7 @@ export default function StatsScreen() {
             progress={stats.completionRate}
             height={12}
             style={styles.completionProgress}
+            gradient={true}
           />
           
           <Text style={[styles.completionText, { color: colors.subtext }]}>
@@ -201,6 +212,7 @@ export default function StatsScreen() {
                   ? Math.round((stats.completedGoals / stats.totalGoals) * 100) 
                   : 0}
                 color={colors.success}
+                gradient={true}
               />
             </View>
             
@@ -226,6 +238,7 @@ export default function StatsScreen() {
                   ? Math.round((stats.inProgressGoals / stats.totalGoals) * 100) 
                   : 0}
                 color={colors.warning}
+                gradient={true}
               />
             </View>
             
@@ -251,6 +264,7 @@ export default function StatsScreen() {
                   ? Math.round((stats.notStartedGoals / stats.totalGoals) * 100) 
                   : 0}
                 color={colors.secondary}
+                gradient={true}
               />
             </View>
           </View>
@@ -266,21 +280,29 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    padding: SPACING.md,
+  },
+  headerContainer: {
+    marginBottom: SPACING.md,
+  },
+  headerGradient: {
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
+    paddingHorizontal: SPACING.md,
   },
   title: {
     fontSize: FONTS.sizes.xxl,
     fontWeight: FONTS.weights.bold as any,
-    marginBottom: SPACING.md,
   },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -SPACING.xs,
+    marginHorizontal: SPACING.xs,
     marginBottom: SPACING.md,
+    paddingHorizontal: SPACING.xs,
   },
   completionCard: {
     marginBottom: SPACING.md,
+    marginHorizontal: SPACING.md,
   },
   completionHeader: {
     flexDirection: 'row',
@@ -305,6 +327,7 @@ const styles = StyleSheet.create({
   },
   categoryCard: {
     marginBottom: SPACING.md,
+    marginHorizontal: SPACING.md,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -317,15 +340,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.sm,
+    paddingVertical: SPACING.xs,
   },
   categoryInfo: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   categoryIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SPACING.sm,
@@ -336,6 +360,7 @@ const styles = StyleSheet.create({
   },
   categoryCount: {
     fontSize: FONTS.sizes.sm,
+    fontWeight: FONTS.weights.medium as any,
   },
   emptyText: {
     fontSize: FONTS.sizes.md,
@@ -343,7 +368,8 @@ const styles = StyleSheet.create({
     marginVertical: SPACING.md,
   },
   statusCard: {
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.xl,
+    marginHorizontal: SPACING.md,
   },
   statusBars: {
     marginTop: SPACING.xs,
@@ -357,9 +383,9 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     marginRight: SPACING.xs,
   },
   statusLabel: {
