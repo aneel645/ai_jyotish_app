@@ -1,0 +1,6 @@
+{
+  "id": "aj9q1r3fig5bgrg4oh2g1",
+  "role": "assistant",
+  "content": "I'll update the project to use Expo 53.\n\n<xArtifact title=\"Expo 53\">\n  <xAction type=\"install\">\n    expo@latest --fix\n  </xAction>\n</xArtifact>\n1. Wait for the installation to finish.\n2. Please restart the server by clicking \"Live\" button.\n3. If you see an error related to Navigation or \"NavigationContainer\" please close the project, wait for 15 minutes and open again.\n\n\nIf everything is broken and not working anymore, please \"Restore\" to the previous state by clicking \"Restore\" button. And let us know on Discord.",
+  "snapshotId": "aj9q1r3fig5bgrg4oh2g1"
+}
