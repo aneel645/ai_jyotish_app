@@ -6,6 +6,7 @@ import {
   ScrollView, 
   TouchableOpacity,
   Alert,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -533,6 +534,7 @@ const styles = StyleSheet.create({
   headerRightContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    position: 'relative',
   },
   optionsMenu: {
     position: 'absolute',

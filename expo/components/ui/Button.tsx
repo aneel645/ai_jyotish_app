@@ -157,7 +157,8 @@ export const Button: React.FC<ButtonProps> = ({
   );
   
   if (gradient && (variant === 'primary' || variant === 'secondary')) {
-    const gradientColors = variant === 'primary' 
+    // Fix: Ensure colors is a tuple with at least two elements
+    const gradientColorsArray: [string, string] = variant === 'primary' 
       ? [colors.primary, '#3755E0'] // Gradient for primary
       : [colors.secondary, '#E5007A']; // Gradient for secondary
       
@@ -169,7 +170,7 @@ export const Button: React.FC<ButtonProps> = ({
         style={[style]}
       >
         <LinearGradient
-          colors={gradientColors}
+          colors={gradientColorsArray}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[getButtonStyles(), styles.gradient]}

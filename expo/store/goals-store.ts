@@ -30,6 +30,9 @@ interface GoalsState {
   getGoalsByCategory: (category: GoalCategory) => Goal[];
   getGoalsByStatus: (status: GoalStatus) => Goal[];
   getGoalsByPriority: (priority: GoalPriority) => Goal[];
+  
+  // Clear all data
+  clearAllData: () => void;
 }
 
 export const useGoalsStore = create<GoalsState>()(
@@ -217,6 +220,10 @@ export const useGoalsStore = create<GoalsState>()(
       
       getGoalsByPriority: (priority) => {
         return get().goals.filter(goal => goal.priority === priority);
+      },
+      
+      clearAllData: () => {
+        set({ goals: [] });
       },
     }),
     {

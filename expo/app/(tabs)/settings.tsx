@@ -30,7 +30,7 @@ import { Card } from '@/components/ui/Card';
 
 export default function SettingsScreen() {
   const { colors, mode, setMode } = useThemeStore();
-  const { goals } = useGoalsStore();
+  const { goals, clearAllData } = useGoalsStore();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   
   const handleThemeChange = (newMode: 'light' | 'dark' | 'system') => {
@@ -50,7 +50,7 @@ export default function SettingsScreen() {
           text: "Delete",
           style: "destructive",
           onPress: () => {
-            // Would implement actual data clearing here
+            clearAllData();
             Alert.alert("Data Cleared", "All your goals have been deleted.");
           }
         }
@@ -100,7 +100,7 @@ export default function SettingsScreen() {
       <ScrollView style={styles.scrollView}>
         <View style={styles.headerContainer}>
           <LinearGradient
-            colors={[colors.primary + '20', 'transparent']}
+            colors={[colors.primary + '20', 'transparent'] as [string, string]}
             style={styles.headerGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}

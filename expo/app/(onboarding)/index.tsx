@@ -86,7 +86,7 @@ export default function OnboardingIndex() {
                 resizeMode="cover"
               >
                 <LinearGradient
-                  colors={['transparent', 'rgba(0,0,0,0.7)', colors.background]}
+                  colors={['transparent', 'rgba(0,0,0,0.7)', colors.background] as [string, string, string]}
                   style={styles.gradient}
                 >
                   <OnboardingScreen

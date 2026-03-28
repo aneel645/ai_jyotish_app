@@ -43,9 +43,15 @@ export const Card: React.FC<CardProps> = ({
   
   const renderContent = () => {
     if (gradient) {
+      // Fix: Ensure colors is a tuple with at least two elements
+      const defaultGradientColors: [string, string] = [colors.primary + '20', colors.secondary + '10'];
+      const gradientColorsArray = gradientColors && gradientColors.length >= 2 
+        ? [gradientColors[0], gradientColors[1]] as [string, string]
+        : defaultGradientColors;
+        
       return (
         <LinearGradient
-          colors={gradientColors || [colors.primary + '20', colors.secondary + '10']}
+          colors={gradientColorsArray}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.gradient, { borderRadius: 16 }]}

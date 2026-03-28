@@ -175,7 +175,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
           ]}
         >
           <LinearGradient
-            colors={[colors.primary + '10', 'transparent']}
+            colors={[colors.primary + '10', 'transparent'] as [string, string]}
             style={styles.modalHeader}
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}

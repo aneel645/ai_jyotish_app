@@ -130,9 +130,15 @@ export const Badge: React.FC<BadgeProps> = ({
   };
   
   if (variant === 'gradient') {
+    // Fix: Ensure colors is a tuple with at least two elements
+    const defaultGradientColors: [string, string] = [colors.primary, colors.secondary];
+    const gradientColorsArray = gradientColors && gradientColors.length >= 2 
+      ? [gradientColors[0], gradientColors[1]] as [string, string]
+      : defaultGradientColors;
+      
     return (
       <LinearGradient
-        colors={gradientColors || [colors.primary, colors.secondary]}
+        colors={gradientColorsArray}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={[getBadgeStyles(), style]}
