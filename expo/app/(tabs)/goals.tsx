@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -6,11 +6,14 @@ import {
   FlatList, 
   TouchableOpacity,
   RefreshControl,
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Plus, Filter, Search, Target as TargetIcon } from 'lucide-react-native';
+import { Plus, Filter, Search, Target } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -19,13 +22,14 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { GoalFormModal } from '@/components/goals/GoalFormModal';
+import { SkeletonCard } from '@/components/ui/SkeletonLoader';
 import { Goal, GoalCategory } from '@/types/goal';
 import { categories } from '@/mocks/categories';
 import { CategoryPill } from '@/components/goals/CategoryPill';
 
 export default function GoalsScreen() {
   const { colors } = useThemeStore();
-  const { goals, addGoal } = useGoalsStore();
+  const { goals, addGoal, isLoading, setIsLoading } = useGoalsStore();
   const router = useRouter();
   
   const [refreshing, setRefreshing] = useState(false);
@@ -33,19 +37,35 @@ export default function GoalsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<GoalCategory | 'all'>('all');
   
-  const handleRefresh = () => {
+  // Simulate loading state when first entering the screen
+  useEffect(() => {
+    setIsLoading(true);
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  
+  const handleRefresh = useCallback(() => {
     setRefreshing(true);
     // Simulate refresh
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
-  };
+  }, []);
   
-  const handleGoalPress = (goal: Goal) => {
+  const handleGoalPress = useCallback((goal: Goal) => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     router.push(`/goal/${goal.id}`);
-  };
+  }, [router]);
   
-  const handleAddGoal = (goalData: Partial<Goal>) => {
+  const handleAddGoal = useCallback((goalData: Partial<Goal>) => {
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    
     addGoal({
       ...goalData,
       milestones: [],
@@ -53,10 +73,17 @@ export default function GoalsScreen() {
       progress: 0,
     } as any);
     setShowAddModal(false);
-  };
+  }, [addGoal]);
+  
+  const handleCategorySelect = useCallback((category: GoalCategory | 'all') => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    setSelectedCategory(category);
+  }, []);
   
   // Filter goals based on search query and category
-  const filteredGoals = useCallback(() => {
+  const filteredGoals = useMemo(() => {
     return goals.filter(goal => {
       // Filter by search query
       const matchesSearch = 
@@ -71,10 +98,10 @@ export default function GoalsScreen() {
     });
   }, [goals, searchQuery, selectedCategory]);
   
-  const renderHeader = () => (
+  const renderHeader = useCallback(() => (
     <View style={styles.headerContainer}>
       <LinearGradient
-        colors={[colors.primary + '10', 'transparent']}
+        colors={[colors.primary + '10', 'transparent'] as [string, string]}
         style={styles.headerGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
@@ -94,9 +121,9 @@ export default function GoalsScreen() {
         </View>
       </LinearGradient>
     </View>
-  );
+  ), [colors]);
   
-  const renderSearchBar = () => (
+  const renderSearchBar = useCallback(() => (
     <Input
       placeholder="Search goals..."
       value={searchQuery}
@@ -104,9 +131,9 @@ export default function GoalsScreen() {
       leftIcon={<Search size={20} color={colors.subtext} />}
       containerStyle={styles.searchContainer}
     />
-  );
+  ), [searchQuery, colors.subtext]);
   
-  const renderCategoryFilters = () => (
+  const renderCategoryFilters = useCallback(() => (
     <View style={styles.categoriesContainer}>
       <ScrollView
         horizontal
@@ -121,7 +148,7 @@ export default function GoalsScreen() {
             color: colors.primary,
           }}
           selected={selectedCategory === 'all'}
-          onPress={() => setSelectedCategory('all')}
+          onPress={() => handleCategorySelect('all')}
         />
         
         {categories.map((category) => (
@@ -129,14 +156,14 @@ export default function GoalsScreen() {
             key={category.id}
             category={category}
             selected={selectedCategory === category.id}
-            onPress={() => setSelectedCategory(category.id)}
+            onPress={() => handleCategorySelect(category.id)}
           />
         ))}
       </ScrollView>
     </View>
-  );
+  ), [selectedCategory, colors.primary, handleCategorySelect]);
   
-  const renderEmptyState = () => (
+  const renderEmptyState = useCallback(() => (
     <EmptyState
       title="No goals found"
       description={
@@ -144,7 +171,7 @@ export default function GoalsScreen() {
           ? "Try adjusting your filters"
           : "Start by adding your first goal"
       }
-      icon={<TargetIcon size={40} color={colors.primary} />}
+      icon={<Target size={40} color={colors.primary} />}
       actionLabel={
         searchQuery || selectedCategory !== 'all'
           ? "Clear Filters"
@@ -160,37 +187,65 @@ export default function GoalsScreen() {
       }}
       style={styles.emptyState}
     />
-  );
+  ), [searchQuery, selectedCategory, colors.primary]);
+  
+  const renderItem = useCallback(({ item }: { item: Goal }) => (
+    <GoalCard
+      goal={item}
+      onPress={handleGoalPress}
+    />
+  ), [handleGoalPress]);
+  
+  const renderSkeletons = useCallback(() => (
+    <>
+      {renderHeader()}
+      {renderSearchBar()}
+      {renderCategoryFilters()}
+      <View style={styles.skeletonContainer}>
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </View>
+    </>
+  ), [renderHeader, renderSearchBar, renderCategoryFilters]);
+  
+  const keyExtractor = useCallback((item: Goal) => item.id, []);
   
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <FlatList
-        data={filteredGoals()}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <GoalCard
-            goal={item}
-            onPress={handleGoalPress}
-          />
-        )}
-        ListHeaderComponent={
-          <>
-            {renderHeader()}
-            {renderSearchBar()}
-            {renderCategoryFilters()}
-          </>
-        }
-        ListEmptyComponent={renderEmptyState}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.primary}
-          />
-        }
-      />
+      {isLoading ? (
+        renderSkeletons()
+      ) : (
+        <FlatList
+          data={filteredGoals}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          ListHeaderComponent={
+            <>
+              {renderHeader()}
+              {renderSearchBar()}
+              {renderCategoryFilters()}
+            </>
+          }
+          ListEmptyComponent={renderEmptyState}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+            />
+          }
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={10}
+          removeClippedSubviews={Platform.OS !== 'web'}
+          getItemLayout={(data, index) => (
+            {length: 180, offset: 180 * index, index}
+          )}
+        />
+      )}
       
       <GoalFormModal
         visible={showAddModal}
@@ -261,5 +316,8 @@ const styles = StyleSheet.create({
   emptyState: {
     flex: 1,
     justifyContent: 'center',
+  },
+  skeletonContainer: {
+    padding: SPACING.xs,
   },
 });

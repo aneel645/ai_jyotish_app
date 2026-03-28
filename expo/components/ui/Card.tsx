@@ -17,7 +17,7 @@ interface CardProps {
   onPress?: () => void;
   padding?: boolean;
   gradient?: boolean;
-  gradientColors?: string[];
+  gradientColors?: [string, string];
   elevated?: boolean;
 }
 
@@ -45,9 +45,7 @@ export const Card: React.FC<CardProps> = ({
     if (gradient) {
       // Fix: Ensure colors is a tuple with at least two elements
       const defaultGradientColors: [string, string] = [colors.primary + '20', colors.secondary + '10'];
-      const gradientColorsArray = gradientColors && gradientColors.length >= 2 
-        ? [gradientColors[0], gradientColors[1]] as [string, string]
-        : defaultGradientColors;
+      const gradientColorsArray = gradientColors || defaultGradientColors;
         
       return (
         <LinearGradient

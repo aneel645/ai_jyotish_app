@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Alert,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,8 +21,11 @@ import {
   XCircle, 
   ArrowLeft,
   MoreVertical,
+  Bell,
+  BellOff,
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import { useThemeStore } from '@/store/theme-store';
 import { useGoalsStore } from '@/store/goals-store';
 import { FONTS, SPACING } from '@/constants/theme';
@@ -31,22 +35,45 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { MilestoneItem } from '@/components/goals/MilestoneItem';
 import { GoalFormModal } from '@/components/goals/GoalFormModal';
+import { ReminderModal } from '@/components/goals/ReminderModal';
 import { Input } from '@/components/ui/Input';
 import { formatDate, getDaysRemaining, formatPriority } from '@/utils/helpers';
 import { getCategoryById } from '@/mocks/categories';
 import { Goal, GoalStatus } from '@/types/goal';
+import { scheduleGoalReminder, cancelGoalReminder } from '@/utils/notifications';
 
 export default function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useThemeStore();
-  const { goals, updateGoal, deleteGoal, addMilestone, toggleMilestone, deleteMilestone, setGoalStatus } = useGoalsStore();
+  const { goals, updateGoal, deleteGoal, addMilestone, toggleMilestone, deleteMilestone, setGoalStatus, updateGoalReminder, isLoading, setIsLoading } = useGoalsStore();
   const router = useRouter();
   
   const goal = goals.find(g => g.id === id);
   
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showReminderModal, setShowReminderModal] = useState(false);
   const [newMilestone, setNewMilestone] = useState('');
   const [showOptions, setShowOptions] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  
+  useEffect(() => {
+    // Simulate loading
+    if (isLoading) {
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 800);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading]);
+  
+  if (isLoading) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.text }]}>Loading goal details...</Text>
+      </View>
+    );
+  }
   
   if (!goal) {
     return (
@@ -72,46 +99,99 @@ export default function GoalDetailScreen() {
     setShowEditModal(false);
   };
   
-  const handleDeleteGoal = () => {
+  const handleDeleteGoal = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    
+    setIsDeleting(true);
+    
     Alert.alert(
       "Delete Goal",
       "Are you sure you want to delete this goal?",
       [
         {
           text: "Cancel",
-          style: "cancel"
+          style: "cancel",
+          onPress: () => setIsDeleting(false)
         },
         {
           text: "Delete",
           style: "destructive",
           onPress: () => {
+            // Cancel any scheduled notifications for this goal
+            if (goal.reminderDays && goal.reminderTime) {
+              cancelGoalReminder(goal.id);
+            }
+            
             deleteGoal(goal.id);
             router.back();
           }
         }
       ]
     );
-  };
+  }, [goal.id, deleteGoal, router]);
   
-  const handleAddMilestone = () => {
+  const handleAddMilestone = useCallback(() => {
     if (newMilestone.trim()) {
+      if (Platform.OS !== 'web') {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
       addMilestone(goal.id, newMilestone.trim());
       setNewMilestone('');
     }
-  };
+  }, [goal.id, newMilestone, addMilestone]);
   
-  const handleToggleMilestone = (milestoneId: string) => {
+  const handleToggleMilestone = useCallback((milestoneId: string) => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     toggleMilestone(goal.id, milestoneId);
-  };
+  }, [goal.id, toggleMilestone]);
   
-  const handleDeleteMilestone = (milestoneId: string) => {
+  const handleDeleteMilestone = useCallback((milestoneId: string) => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
     deleteMilestone(goal.id, milestoneId);
-  };
+  }, [goal.id, deleteMilestone]);
   
-  const handleStatusChange = (status: GoalStatus) => {
+  const handleStatusChange = useCallback((status: GoalStatus) => {
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(
+        status === 'completed' 
+          ? Haptics.NotificationFeedbackType.Success 
+          : Haptics.NotificationFeedbackType.Warning
+      );
+    }
+    
     setGoalStatus(goal.id, status);
     setShowOptions(false);
-  };
+  }, [goal.id, setGoalStatus]);
+  
+  const handleSetReminder = useCallback((days: number[], time: string) => {
+    updateGoalReminder(goal.id, days, time);
+    
+    // Schedule notification
+    if (days.length > 0 && time) {
+      scheduleGoalReminder(goal.id, goal.title, days, time);
+    } else {
+      cancelGoalReminder(goal.id);
+    }
+    
+    setShowReminderModal(false);
+  }, [goal.id, goal.title, updateGoalReminder]);
+  
+  const handleCancelReminder = useCallback(() => {
+    updateGoalReminder(goal.id, undefined, undefined);
+    cancelGoalReminder(goal.id);
+    
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    
+    Alert.alert("Reminder Cancelled", "Notifications for this goal have been turned off.");
+  }, [goal.id, updateGoalReminder]);
   
   // Determine badge variant based on priority
   const getPriorityBadgeVariant = () => {
@@ -163,6 +243,17 @@ export default function GoalDetailScreen() {
           ),
           headerRight: () => (
             <View style={styles.headerRightContainer}>
+              <TouchableOpacity 
+                onPress={() => setShowReminderModal(true)}
+                style={styles.headerButton}
+              >
+                {goal.reminderDays && goal.reminderDays.length > 0 ? (
+                  <Bell size={20} color={colors.primary} />
+                ) : (
+                  <BellOff size={20} color={colors.text} />
+                )}
+              </TouchableOpacity>
+              
               <TouchableOpacity 
                 onPress={() => setShowEditModal(true)}
                 style={styles.headerButton}
@@ -224,14 +315,33 @@ export default function GoalDetailScreen() {
                     </TouchableOpacity>
                   )}
                   
+                  {goal.reminderDays && goal.reminderDays.length > 0 && (
+                    <TouchableOpacity 
+                      style={styles.optionItem}
+                      onPress={handleCancelReminder}
+                    >
+                      <BellOff size={16} color={colors.subtext} />
+                      <Text style={[styles.optionText, { color: colors.text }]}>
+                        Cancel Reminder
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  
                   <TouchableOpacity 
                     style={[styles.optionItem, styles.deleteOption, { borderTopColor: colors.divider }]}
                     onPress={handleDeleteGoal}
+                    disabled={isDeleting}
                   >
-                    <Trash2 size={16} color={colors.secondary} />
-                    <Text style={[styles.optionText, { color: colors.secondary }]}>
-                      Delete Goal
-                    </Text>
+                    {isDeleting ? (
+                      <ActivityIndicator size="small" color={colors.secondary} />
+                    ) : (
+                      <>
+                        <Trash2 size={16} color={colors.secondary} />
+                        <Text style={[styles.optionText, { color: colors.secondary }]}>
+                          Delete Goal
+                        </Text>
+                      </>
+                    )}
                   </TouchableOpacity>
                 </View>
               )}
@@ -270,6 +380,16 @@ export default function GoalDetailScreen() {
                 label={formatStatus(goal.status)}
                 variant={getStatusBadgeVariant()}
               />
+              
+              {goal.reminderDays && goal.reminderDays.length > 0 && (
+                <Badge
+                  label="Reminder Set"
+                  variant="default"
+                  icon={<Bell size={12} color={colors.primary} />}
+                  style={{ backgroundColor: colors.primary + '10' }}
+                  textStyle={{ color: colors.primary }}
+                />
+              )}
             </View>
             
             <Text style={[styles.title, { color: colors.text }]}>
@@ -286,7 +406,7 @@ export default function GoalDetailScreen() {
           <Card 
             style={styles.progressCard}
             gradient={true}
-            gradientColors={[colors.primary + '10', colors.secondary + '05']}
+            gradientColors={[colors.primary + '10', colors.secondary + '05'] as [string, string]}
           >
             <View style={styles.progressHeader}>
               <Text style={[styles.progressTitle, { color: colors.text }]}>
@@ -366,6 +486,22 @@ export default function GoalDetailScreen() {
                 </View>
               </View>
             )}
+            
+            {goal.reminderDays && goal.reminderDays.length > 0 && goal.reminderTime && (
+              <View style={styles.infoItem}>
+                <View style={[styles.infoIconContainer, { backgroundColor: colors.cardAlt }]}>
+                  <Bell size={20} color={colors.primary} />
+                </View>
+                <View>
+                  <Text style={[styles.infoLabel, { color: colors.subtext }]}>
+                    Reminder
+                  </Text>
+                  <Text style={[styles.infoValue, { color: colors.text }]}>
+                    {formatReminderDays(goal.reminderDays)} at {formatReminderTime(goal.reminderTime)}
+                  </Text>
+                </View>
+              </View>
+            )}
           </Card>
           
           <View style={styles.milestonesHeader}>
@@ -423,13 +559,55 @@ export default function GoalDetailScreen() {
         initialData={goal}
         title="Edit Goal"
       />
+      
+      <ReminderModal
+        visible={showReminderModal}
+        onClose={() => setShowReminderModal(false)}
+        onSubmit={handleSetReminder}
+        initialDays={goal.reminderDays || []}
+        initialTime={goal.reminderTime || '09:00'}
+      />
     </>
   );
 }
 
+// Helper function to format reminder days
+const formatReminderDays = (days: number[]): string => {
+  if (days.length === 7) return "Every day";
+  
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  if (days.length <= 3) {
+    return days.map(day => dayNames[day]).join(', ');
+  }
+  
+  return `${days.length} days a week`;
+};
+
+// Helper function to format reminder time
+const formatReminderTime = (time: string): string => {
+  const [hours, minutes] = time.split(':');
+  const hour = parseInt(hours, 10);
+  const minute = parseInt(minutes, 10);
+  
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const formattedHour = hour % 12 === 0 ? 12 : hour % 12;
+  const formattedMinute = minute < 10 ? `0${minute}` : minute;
+  
+  return `${formattedHour}:${formattedMinute} ${period}`;
+};
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: SPACING.md,
+    fontSize: FONTS.sizes.md,
   },
   scrollView: {
     flex: 1,

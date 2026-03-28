@@ -14,7 +14,7 @@ interface BadgeProps {
   icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
-  gradientColors?: string[];
+  gradientColors?: [string, string];
 }
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -132,9 +132,7 @@ export const Badge: React.FC<BadgeProps> = ({
   if (variant === 'gradient') {
     // Fix: Ensure colors is a tuple with at least two elements
     const defaultGradientColors: [string, string] = [colors.primary, colors.secondary];
-    const gradientColorsArray = gradientColors && gradientColors.length >= 2 
-      ? [gradientColors[0], gradientColors[1]] as [string, string]
-      : defaultGradientColors;
+    const gradientColorsArray = gradientColors || defaultGradientColors;
       
     return (
       <LinearGradient

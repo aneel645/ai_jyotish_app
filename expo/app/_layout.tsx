@@ -3,10 +3,12 @@ import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
+import { useColorScheme, Platform } from "react-native";
+import * as Notifications from 'expo-notifications';
 import { ErrorBoundary } from "./error-boundary";
 import { useThemeStore } from "@/store/theme-store";
 import { useGoalsStore } from "@/store/goals-store";
+import { configureNotifications, handleNotificationResponse } from "@/utils/notifications";
 
 export const unstable_settings = {
   initialRouteName: "(tabs)",
@@ -14,6 +16,23 @@ export const unstable_settings = {
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
+
+// Configure notifications
+if (Platform.OS !== 'web') {
+  configureNotifications();
+  
+  // Set up notification response handler
+  Notifications.setNotificationCategoryAsync('goal', [
+    {
+      identifier: 'view',
+      buttonTitle: 'View Goal',
+      options: {
+        isDestructive: false,
+        isAuthenticationRequired: false,
+      },
+    },
+  ]);
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -45,6 +64,14 @@ export default function RootLayout() {
       router.replace("/(tabs)");
     }
   }, [loaded, isFirstLaunch, segments, router]);
+
+  // Set up notification response handler
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      const subscription = Notifications.addNotificationResponseReceivedListener(handleNotificationResponse);
+      return () => subscription.remove();
+    }
+  }, []);
 
   useEffect(() => {
     if (error) {

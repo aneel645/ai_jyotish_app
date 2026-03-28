@@ -8,6 +8,7 @@ import { generateId } from '@/utils/helpers';
 interface GoalsState {
   goals: Goal[];
   isFirstLaunch: boolean;
+  isLoading: boolean;
   
   // Actions
   addGoal: (goal: Omit<Goal, 'id' | 'createdAt' | 'updatedAt'>) => string;
@@ -31,6 +32,12 @@ interface GoalsState {
   getGoalsByStatus: (status: GoalStatus) => Goal[];
   getGoalsByPriority: (priority: GoalPriority) => Goal[];
   
+  // Reminders
+  updateGoalReminder: (id: string, reminderDays: number[] | undefined, reminderTime: string | undefined) => void;
+  
+  // Loading state
+  setIsLoading: (isLoading: boolean) => void;
+  
   // Clear all data
   clearAllData: () => void;
 }
@@ -40,6 +47,11 @@ export const useGoalsStore = create<GoalsState>()(
     (set, get) => ({
       goals: [],
       isFirstLaunch: true,
+      isLoading: false,
+      
+      setIsLoading: (isLoading) => {
+        set({ isLoading });
+      },
       
       addGoal: (goalData) => {
         const now = new Date().toISOString();
@@ -200,6 +212,14 @@ export const useGoalsStore = create<GoalsState>()(
         }
         
         get().updateGoal(id, updates);
+      },
+      
+      updateGoalReminder: (id, reminderDays, reminderTime) => {
+        get().updateGoal(id, { 
+          reminderDays, 
+          reminderTime,
+          updatedAt: new Date().toISOString()
+        });
       },
       
       setFirstLaunchComplete: () => {

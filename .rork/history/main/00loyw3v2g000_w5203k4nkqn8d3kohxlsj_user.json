@@ -1,0 +1,6 @@
+{
+  "id": "w5203k4nkqn8d3kohxlsj",
+  "role": "user",
+  "content": "I need these.\n1) the delete goal features is not working, i need that \n\n Reminders & Notifications\n   - Implement scheduled reminders for goals with deadlines\n   - Add daily/weekly goal progress notifications\n\n\nOptimization\n   - Implement list virtualization for better performance with many goals\n   - Add proper loading states and skeleton screens\n   - Optimize store updates to minimize re-renders\n\n\n",
+  "attachments": []
+}
