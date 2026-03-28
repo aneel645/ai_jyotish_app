@@ -7,10 +7,21 @@ import {
   TouchableOpacity,
   RefreshControl,
   Platform,
+  Animated,
+  Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Plus, TrendingUp, CheckCircle, Clock, Target, ChevronRight } from 'lucide-react-native';
+import { 
+  Plus, 
+  TrendingUp, 
+  CheckCircle, 
+  Clock, 
+  ChevronRight, 
+  BarChart2,
+  Award,
+  Target,
+} from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useThemeStore } from '@/store/theme-store';
@@ -21,22 +32,41 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { GoalFormModal } from '@/components/goals/GoalFormModal';
 import { SkeletonCard } from '@/components/ui/SkeletonLoader';
+import { StatCard } from '@/components/stats/StatCard';
 import { Goal } from '@/types/goal';
 import { getDaysRemaining } from '@/utils/helpers';
-import { scheduleWeeklyProgressNotification } from '@/utils/notifications';
+import { 
+  scheduleWeeklyProgressNotification,
+  scheduleDailyMotivationNotification,
+} from '@/utils/notifications';
+
+const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const { colors } = useThemeStore();
-  const { goals, addGoal, isLoading, setIsLoading } = useGoalsStore();
+  const { 
+    goals, 
+    addGoal, 
+    isLoading, 
+    setIsLoading,
+    getCompletionRate,
+    getAverageCompletionTime,
+  } = useGoalsStore();
+  
   const router = useRouter();
   
   const [refreshing, setRefreshing] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   
-  // Set up weekly progress notification
+  // Animation values
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  const translateYAnim = React.useRef(new Animated.Value(50)).current;
+  
+  // Set up notifications
   useEffect(() => {
     if (Platform.OS !== 'web') {
       scheduleWeeklyProgressNotification();
+      scheduleDailyMotivationNotification();
     }
   }, []);
   
@@ -45,7 +75,21 @@ export default function HomeScreen() {
     setIsLoading(true);
     const timer = setTimeout(() => {
       setIsLoading(false);
-    }, 1000);
+      
+      // Start animations
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateYAnim, {
+          toValue: 0,
+          duration: 500,
+          useNativeDriver: true,
+        })
+      ]).start();
+    }, 800);
     return () => clearTimeout(timer);
   }, []);
   
@@ -80,6 +124,15 @@ export default function HomeScreen() {
       })
       .slice(0, 3);
   }, [goals]);
+  
+  // Get stats
+  const completionRate = useMemo(() => {
+    return getCompletionRate();
+  }, [getCompletionRate]);
+  
+  const averageCompletionTime = useMemo(() => {
+    return getAverageCompletionTime();
+  }, [getAverageCompletionTime]);
   
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -136,6 +189,15 @@ export default function HomeScreen() {
         </LinearGradient>
       </View>
       
+      <View style={styles.statsContainer}>
+        <View style={{ width: (width - SPACING.md * 3) / 2, height: 100 }}>
+          <SkeletonCard />
+        </View>
+        <View style={{ width: (width - SPACING.md * 3) / 2, height: 100 }}>
+          <SkeletonCard />
+        </View>
+      </View>
+      
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleContainer}>
@@ -169,7 +231,15 @@ export default function HomeScreen() {
           renderSkeletons()
         ) : (
           <>
-            <View style={styles.headerContainer}>
+            <Animated.View 
+              style={[
+                styles.headerContainer,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: translateYAnim }]
+                }
+              ]}
+            >
               <LinearGradient
                 colors={[colors.primary + '20', 'transparent'] as [string, string]}
                 style={styles.headerGradient}
@@ -192,13 +262,51 @@ export default function HomeScreen() {
                     icon={<Plus size={18} color="#FFFFFF" />}
                     size="sm"
                     gradient={true}
+                    animated={true}
                   />
                 </View>
               </LinearGradient>
-            </View>
+            </Animated.View>
+            
+            {/* Stats Cards */}
+            <Animated.View 
+              style={[
+                styles.statsContainer,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: translateYAnim }]
+                }
+              ]}
+            >
+              <StatCard
+                title="Completion Rate"
+                value={`${Math.round(completionRate)}%`}
+                icon={<Award size={20} color={colors.success} />}
+                color={colors.success}
+                onPress={() => router.push('/stats')}
+                animated={true}
+              />
+              
+              <StatCard
+                title="Avg. Completion"
+                value={averageCompletionTime ? `${averageCompletionTime} days` : 'N/A'}
+                icon={<Target size={20} color={colors.primary} />}
+                color={colors.primary}
+                onPress={() => router.push('/stats')}
+                animated={true}
+              />
+            </Animated.View>
             
             {/* In Progress Goals */}
-            <View style={styles.section}>
+            <Animated.View 
+              style={[
+                styles.section,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: translateYAnim }]
+                }
+              ]}
+            >
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionTitleContainer}>
                   <TrendingUp size={20} color={colors.primary} />
@@ -224,6 +332,7 @@ export default function HomeScreen() {
                     key={goal.id}
                     goal={goal}
                     onPress={handleGoalPress}
+                    animated={true}
                   />
                 ))
               ) : (
@@ -235,11 +344,19 @@ export default function HomeScreen() {
                   onAction={() => setShowAddModal(true)}
                 />
               )}
-            </View>
+            </Animated.View>
             
             {/* Upcoming Deadlines */}
             {upcomingDeadlines.length > 0 && (
-              <View style={styles.section}>
+              <Animated.View 
+                style={[
+                  styles.section,
+                  {
+                    opacity: fadeAnim,
+                    transform: [{ translateY: translateYAnim }]
+                  }
+                ]}
+              >
                 <View style={styles.sectionHeader}>
                   <View style={styles.sectionTitleContainer}>
                     <Clock size={20} color={colors.warning} />
@@ -254,14 +371,23 @@ export default function HomeScreen() {
                     key={goal.id}
                     goal={goal}
                     onPress={handleGoalPress}
+                    animated={true}
                   />
                 ))}
-              </View>
+              </Animated.View>
             )}
             
             {/* Recently Completed */}
             {recentlyCompleted.length > 0 && (
-              <View style={styles.section}>
+              <Animated.View 
+                style={[
+                  styles.section,
+                  {
+                    opacity: fadeAnim,
+                    transform: [{ translateY: translateYAnim }]
+                  }
+                ]}
+              >
                 <View style={styles.sectionHeader}>
                   <View style={styles.sectionTitleContainer}>
                     <CheckCircle size={20} color={colors.success} />
@@ -276,10 +402,35 @@ export default function HomeScreen() {
                     key={goal.id}
                     goal={goal}
                     onPress={handleGoalPress}
+                    animated={true}
                   />
                 ))}
-              </View>
+              </Animated.View>
             )}
+            
+            {/* Stats Link */}
+            <Animated.View 
+              style={[
+                styles.statsLinkContainer,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: translateYAnim }]
+                }
+              ]}
+            >
+              <TouchableOpacity
+                style={[styles.statsLink, { backgroundColor: colors.cardAlt }]}
+                onPress={() => router.push('/stats')}
+              >
+                <View style={styles.statsLinkContent}>
+                  <BarChart2 size={24} color={colors.primary} />
+                  <Text style={[styles.statsLinkText, { color: colors.text }]}>
+                    View Detailed Statistics
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={colors.primary} />
+              </TouchableOpacity>
+            </Animated.View>
           </>
         )}
       </ScrollView>
@@ -321,6 +472,12 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.md,
     marginTop: 4,
   },
+  statsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.lg,
+  },
   section: {
     marginBottom: SPACING.xl,
     paddingHorizontal: SPACING.xs,
@@ -348,5 +505,25 @@ const styles = StyleSheet.create({
   seeAll: {
     fontSize: FONTS.sizes.sm,
     fontWeight: FONTS.weights.medium as any,
+  },
+  statsLinkContainer: {
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.xl,
+  },
+  statsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: SPACING.md,
+    borderRadius: 12,
+  },
+  statsLinkContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statsLinkText: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: FONTS.weights.medium as any,
+    marginLeft: SPACING.sm,
   },
 });

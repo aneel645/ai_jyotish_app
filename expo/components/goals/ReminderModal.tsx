@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -7,8 +7,9 @@ import {
   Modal,
   Platform,
   ScrollView,
+  Animated,
 } from 'react-native';
-import { X, Bell } from 'lucide-react-native';
+import { X, Bell, Check } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useThemeStore } from '@/store/theme-store';
@@ -35,14 +36,37 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
   const [selectedDays, setSelectedDays] = useState<number[]>(initialDays);
   const [selectedTime, setSelectedTime] = useState(initialTime);
   const [permissionGranted, setPermissionGranted] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Animation values
+  const slideAnim = useRef(new Animated.Value(300)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   
   useEffect(() => {
     if (visible) {
+      // Start animations
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        })
+      ]).start();
+      
       setSelectedDays(initialDays);
       setSelectedTime(initialTime);
       checkPermissions();
+    } else {
+      // Reset animations when modal closes
+      slideAnim.setValue(300);
+      fadeAnim.setValue(0);
     }
-  }, [visible, initialDays, initialTime]);
+  }, [visible, initialDays, initialTime, slideAnim, fadeAnim]);
   
   const checkPermissions = async () => {
     const granted = await requestNotificationPermissions();
@@ -75,11 +99,35 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
       return;
     }
     
+    setIsSubmitting(true);
+    
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     
-    onSubmit(selectedDays, selectedTime);
+    // Simulate a brief loading state
+    setTimeout(() => {
+      setIsSubmitting(false);
+      onSubmit(selectedDays, selectedTime);
+    }, 500);
+  };
+  
+  const handleClose = () => {
+    // Animate out
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: 300,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      onClose();
+    });
   };
   
   const handleSelectAllDays = () => {
@@ -131,17 +179,32 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType="none" // We'll handle our own animations
       transparent={true}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
-      <View style={[styles.modalContainer, { backgroundColor: colors.overlay }]}>
-        <View 
+      <Animated.View
+        style={[
+          styles.modalContainer, 
+          { 
+            backgroundColor: colors.overlay,
+            opacity: fadeAnim,
+          }
+        ]}
+      >
+        <TouchableOpacity 
+          style={styles.backdropTouchable} 
+          activeOpacity={1} 
+          onPress={handleClose}
+        />
+        
+        <Animated.View 
           style={[
             styles.modalContent,
             { 
               backgroundColor: colors.background,
               borderColor: colors.border,
+              transform: [{ translateY: slideAnim }]
             }
           ]}
         >
@@ -158,7 +221,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
               </Text>
             </View>
             <TouchableOpacity 
-              onPress={onClose}
+              onPress={handleClose}
               style={[styles.closeButton, { backgroundColor: colors.cardAlt }]}
             >
               <X size={20} color={colors.text} />
@@ -181,7 +244,11 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
               />
             </View>
           ) : (
-            <ScrollView style={styles.scrollView}>
+            <ScrollView 
+              style={styles.scrollView}
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+            >
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
                 Repeat on these days
               </Text>
@@ -286,6 +353,11 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                         ]}
                         onPress={() => handleTimeChange(time)}
                       >
+                        {selectedTime === time && (
+                          <View style={styles.selectedTimeCheck}>
+                            <Check size={12} color="#FFFFFF" />
+                          </View>
+                        )}
                         <Text 
                           style={[
                             styles.timeText, 
@@ -313,7 +385,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
           <View style={[styles.footer, { borderTopColor: colors.divider }]}>
             <Button
               title="Cancel"
-              onPress={onClose}
+              onPress={handleClose}
               variant="outline"
               style={styles.cancelButton}
             />
@@ -322,11 +394,12 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
               onPress={handleSubmit}
               style={styles.submitButton}
               gradient={true}
-              disabled={!permissionGranted || selectedDays.length === 0}
+              disabled={!permissionGranted || selectedDays.length === 0 || isSubmitting}
+              loading={isSubmitting}
             />
           </View>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 };
@@ -348,6 +421,13 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  backdropTouchable: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   modalContent: {
     borderTopLeftRadius: 24,
@@ -431,10 +511,15 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.sm,
   },
   timeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderRadius: 16,
     marginRight: SPACING.xs,
+  },
+  selectedTimeCheck: {
+    marginRight: 4,
   },
   timeText: {
     fontSize: FONTS.sizes.sm,

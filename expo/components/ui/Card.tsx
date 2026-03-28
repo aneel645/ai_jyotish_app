@@ -6,6 +6,7 @@ import {
   StyleProp,
   TouchableOpacity,
   Platform,
+  Animated,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useThemeStore } from '@/store/theme-store';
@@ -19,6 +20,7 @@ interface CardProps {
   gradient?: boolean;
   gradientColors?: [string, string];
   elevated?: boolean;
+  animated?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -29,8 +31,32 @@ export const Card: React.FC<CardProps> = ({
   gradient = false,
   gradientColors,
   elevated = true,
+  animated = false,
 }) => {
   const { colors, shadows } = useThemeStore();
+  
+  // Animation values
+  const scaleAnim = React.useRef(new Animated.Value(1)).current;
+  
+  const handlePressIn = () => {
+    if (animated && onPress) {
+      Animated.spring(scaleAnim, {
+        toValue: 0.98,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+  
+  const handlePressOut = () => {
+    if (animated && onPress) {
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 5,
+        tension: 40,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
   
   const cardStyle: ViewStyle = {
     backgroundColor: colors.card,
@@ -43,7 +69,7 @@ export const Card: React.FC<CardProps> = ({
   
   const renderContent = () => {
     if (gradient) {
-      // Fix: Ensure colors is a tuple with at least two elements
+      // Ensure colors is a tuple with at least two elements
       const defaultGradientColors: [string, string] = [colors.primary + '20', colors.secondary + '10'];
       const gradientColorsArray = gradientColors || defaultGradientColors;
         
@@ -61,22 +87,37 @@ export const Card: React.FC<CardProps> = ({
     return children;
   };
   
+  const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+  const AnimatedView = Animated.createAnimatedComponent(View);
+  
   if (onPress) {
     return (
-      <TouchableOpacity
-        style={[cardStyle, style]}
+      <AnimatedTouchable
+        style={[
+          cardStyle, 
+          style, 
+          animated ? { transform: [{ scale: scaleAnim }] } : null
+        ]}
         onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         activeOpacity={0.7}
       >
         {renderContent()}
-      </TouchableOpacity>
+      </AnimatedTouchable>
     );
   }
   
   return (
-    <View style={[cardStyle, style]}>
+    <AnimatedView 
+      style={[
+        cardStyle, 
+        style,
+        animated ? { transform: [{ scale: scaleAnim }] } : null
+      ]}
+    >
       {renderContent()}
-    </View>
+    </AnimatedView>
   );
 };
 

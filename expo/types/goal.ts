@@ -1,25 +1,13 @@
-export type GoalCategory = 
-  | 'personal'
-  | 'professional'
-  | 'education'
-  | 'fitness'
-  | 'finance'
-  | 'health'
-  | 'social'
-  | 'creative'
-  | 'travel'
-  | 'other';
-
+export type GoalCategory = 'personal' | 'work' | 'health' | 'finance' | 'education' | 'social' | 'other';
 export type GoalPriority = 'low' | 'medium' | 'high';
-
-export type GoalStatus = 'not_started' | 'in_progress' | 'completed' | 'archived';
+export type GoalStatus = 'not_started' | 'in_progress' | 'completed';
 
 export interface Milestone {
   id: string;
   title: string;
   completed: boolean;
-  createdAt: string;
   completedAt?: string;
+  createdAt: string;
 }
 
 export interface Goal {
@@ -29,23 +17,23 @@ export interface Goal {
   category: GoalCategory;
   priority: GoalPriority;
   status: GoalStatus;
-  progress: number; // 0-100
+  progress: number;
   startDate: string;
   endDate?: string;
-  milestones: Milestone[];
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
-  reminderDays?: number[]; // 0-6 for days of week
-  reminderTime?: string; // HH:MM format
-  color?: string; // Optional custom color
+  archivedAt?: string;
+  milestones: Milestone[];
+  reminderDays?: number[];
+  reminderTime?: string;
 }
 
-export interface GoalStats {
-  totalGoals: number;
-  completedGoals: number;
-  inProgressGoals: number;
-  notStartedGoals: number;
-  completionRate: number; // percentage
-  categoryBreakdown: Record<GoalCategory, number>;
+export interface GoalWithAnalytics extends Goal {
+  analytics: {
+    completionTime: number | null;
+    milestoneCompletionRate: number;
+    isArchived: boolean;
+    daysSinceCreation: number;
+  };
 }

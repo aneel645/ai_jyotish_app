@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   StyleSheet, 
   View, 
@@ -9,9 +9,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Animated,
 } from 'react-native';
-import { X, Calendar, Clock } from 'lucide-react-native';
+import { X, Calendar, Clock, Check } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import { Goal, GoalCategory, GoalPriority } from '@/types/goal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -43,10 +45,29 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Animation values
+  const slideAnim = useRef(new Animated.Value(300)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   
   // Reset form when modal opens with initialData or empty
   useEffect(() => {
     if (visible) {
+      // Start animations
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        })
+      ]).start();
+      
       if (initialData) {
         setGoalTitle(initialData.title || '');
         setDescription(initialData.description || '');
@@ -64,8 +85,12 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
         setEndDate('');
       }
       setErrors({});
+    } else {
+      // Reset animations when modal closes
+      slideAnim.setValue(300);
+      fadeAnim.setValue(0);
     }
-  }, [visible, initialData]);
+  }, [visible, initialData, slideAnim, fadeAnim]);
   
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -92,6 +117,12 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
   
   const handleSubmit = () => {
     if (validateForm()) {
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      
+      setIsSubmitting(true);
+      
       const goalData: Partial<Goal> = {
         title: goalTitle.trim(),
         description: description.trim(),
@@ -103,8 +134,34 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
         progress: initialData?.progress || 0,
       };
       
-      onSubmit(goalData);
+      // Simulate a brief loading state
+      setTimeout(() => {
+        setIsSubmitting(false);
+        onSubmit(goalData);
+      }, 500);
+    } else {
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
     }
+  };
+  
+  const handleClose = () => {
+    // Animate out
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: 300,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      onClose();
+    });
   };
   
   const priorityOptions: { value: GoalPriority; label: string }[] = [
@@ -157,232 +214,271 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType="none" // We'll handle our own animations
       transparent={true}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        style={[styles.modalContainer, { backgroundColor: colors.overlay }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <Animated.View
+        style={[
+          styles.modalContainer, 
+          { 
+            backgroundColor: colors.overlay,
+            opacity: fadeAnim,
+          }
+        ]}
       >
-        <View 
+        <TouchableOpacity 
+          style={styles.backdropTouchable} 
+          activeOpacity={1} 
+          onPress={handleClose}
+        />
+        
+        <Animated.View 
           style={[
             styles.modalContent,
             { 
               backgroundColor: colors.background,
               borderColor: colors.border,
+              transform: [{ translateY: slideAnim }]
             }
           ]}
         >
-          <LinearGradient
-            colors={[colors.primary + '10', 'transparent'] as [string, string]}
-            style={styles.modalHeader}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={{ flex: 1 }}
           >
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {title}
-            </Text>
-            <TouchableOpacity 
-              onPress={onClose}
-              style={[styles.closeButton, { backgroundColor: colors.cardAlt }]}
+            <LinearGradient
+              colors={[colors.primary + '10', 'transparent'] as [string, string]}
+              style={styles.modalHeader}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0, y: 1 }}
             >
-              <X size={20} color={colors.text} />
-            </TouchableOpacity>
-          </LinearGradient>
-          
-          <ScrollView 
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-          >
-            <Input
-              label="Goal Title"
-              placeholder="What do you want to achieve?"
-              value={goalTitle}
-              onChangeText={setGoalTitle}
-              error={errors.title}
-            />
-            <Input
-              label="Description (Optional)"
-              placeholder="Add more details about your goal"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
-              style={styles.textArea}
-            />
-            
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Category
-            </Text>
-            {errors.category && (
-              <Text style={[styles.errorText, { color: colors.secondary }]}>
-                {errors.category}
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
+                {title}
               </Text>
-            )}
+              <TouchableOpacity 
+                onPress={handleClose}
+                style={[styles.closeButton, { backgroundColor: colors.cardAlt }]}
+              >
+                <X size={20} color={colors.text} />
+              </TouchableOpacity>
+            </LinearGradient>
             
-            <View style={styles.categoriesContainer}>
-              {categories.map((cat) => (
-                <CategoryPill
-                  key={cat.id}
-                  category={cat}
-                  selected={category === cat.id}
-                  onPress={() => setCategory(cat.id)}
-                />
-              ))}
-            </View>
-            
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Priority
-            </Text>
-            <View style={styles.priorityContainer}>
-              {priorityOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.priorityOption,
-                    { 
-                      backgroundColor: priority === option.value 
-                        ? getPriorityColor(option.value, colors) + '20'
-                        : colors.card,
-                      borderColor: priority === option.value
-                        ? getPriorityColor(option.value, colors)
-                        : colors.border,
-                    }
-                  ]}
-                  onPress={() => setPriority(option.value)}
-                >
-                  <Text 
-                    style={[
-                      styles.priorityText,
-                      { 
-                        color: priority === option.value
-                          ? getPriorityColor(option.value, colors)
-                          : colors.text,
-                        fontWeight: priority === option.value 
-                          ? FONTS.weights.semibold 
-                          : FONTS.weights.regular,
-                      } as any
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            
-            <View style={styles.dateContainer}>
-              <View style={styles.dateField}>
-                <Text style={[styles.dateLabel, { color: colors.text }]}>
-                  Start Date
+            <ScrollView 
+              style={styles.scrollView}
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+            >
+              <Input
+                label="Goal Title"
+                placeholder="What do you want to achieve?"
+                value={goalTitle}
+                onChangeText={setGoalTitle}
+                error={errors.title}
+                maxLength={100}
+              />
+              <Input
+                label="Description (Optional)"
+                placeholder="Add more details about your goal"
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+                style={styles.textArea}
+                maxLength={500}
+              />
+              
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Category
+              </Text>
+              {errors.category && (
+                <Text style={[styles.errorText, { color: colors.secondary }]}>
+                  {errors.category}
                 </Text>
-                {Platform.OS === 'web' ? (
-                  <View style={[styles.dateInputWeb, { borderColor: errors.startDate ? colors.secondary : colors.border, backgroundColor: colors.card }]}>
-                    <Calendar size={16} color={colors.subtext} />
-                    <input
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      style={{
-                        border: 'none',
-                        backgroundColor: 'transparent',
-                        color: colors.text,
-                        fontSize: FONTS.sizes.md,
-                        flex: 1,
-                        outline: 'none',
-                        paddingLeft: 8,
-                      }}
-                    />
-                  </View>
-                ) : (
-                  <TouchableOpacity 
-                    style={[
-                      styles.dateInput,
-                      { 
-                        borderColor: errors.startDate ? colors.secondary : colors.border,
-                        backgroundColor: colors.card,
+              )}
+              
+              <View style={styles.categoriesContainer}>
+                {categories.map((cat) => (
+                  <CategoryPill
+                    key={cat.id}
+                    category={cat}
+                    selected={category === cat.id}
+                    onPress={() => {
+                      setCategory(cat.id);
+                      if (Platform.OS !== 'web') {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       }
-                    ]}
-                    onPress={() => showDatePicker('start')}
-                  >
-                    <Calendar size={16} color={colors.subtext} />
-                    <Text style={[styles.dateText, { color: colors.text }]}>
-                      {startDate || 'Select date'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                {errors.startDate && (
-                  <Text style={[styles.errorText, { color: colors.secondary }]}>
-                    {errors.startDate}
-                  </Text>
-                )}
+                    }}
+                  />
+                ))}
               </View>
               
-              <View style={styles.dateField}>
-                <Text style={[styles.dateLabel, { color: colors.text }]}>
-                  End Date (Optional)
-                </Text>
-                {Platform.OS === 'web' ? (
-                  <View style={[styles.dateInputWeb, { borderColor: errors.endDate ? colors.secondary : colors.border, backgroundColor: colors.card }]}>
-                    <Calendar size={16} color={colors.subtext} />
-                    <input
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      style={{
-                        border: 'none',
-                        backgroundColor: 'transparent',
-                        color: colors.text,
-                        fontSize: FONTS.sizes.md,
-                        flex: 1,
-                        outline: 'none',
-                        paddingLeft: 8,
-                      }}
-                    />
-                  </View>
-                ) : (
-                  <TouchableOpacity 
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Priority
+              </Text>
+              <View style={styles.priorityContainer}>
+                {priorityOptions.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
                     style={[
-                      styles.dateInput,
+                      styles.priorityOption,
                       { 
-                        borderColor: errors.endDate ? colors.secondary : colors.border,
-                        backgroundColor: colors.card,
+                        backgroundColor: priority === option.value 
+                          ? getPriorityColor(option.value, colors) + '20'
+                          : colors.card,
+                        borderColor: priority === option.value
+                          ? getPriorityColor(option.value, colors)
+                          : colors.border,
                       }
                     ]}
-                    onPress={() => showDatePicker('end')}
+                    onPress={() => {
+                      setPriority(option.value);
+                      if (Platform.OS !== 'web') {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      }
+                    }}
                   >
-                    <Calendar size={16} color={colors.subtext} />
-                    <Text style={[styles.dateText, { color: endDate ? colors.text : colors.subtext }]}>
-                      {endDate || 'Select date'}
-                    </Text>
+                    <View style={styles.priorityContent}>
+                      {priority === option.value && (
+                        <View style={[styles.checkIcon, { backgroundColor: getPriorityColor(option.value, colors) }]}>
+                          <Check size={12} color="#FFFFFF" />
+                        </View>
+                      )}
+                      <Text 
+                        style={[
+                          styles.priorityText,
+                          { 
+                            color: priority === option.value
+                              ? getPriorityColor(option.value, colors)
+                              : colors.text,
+                            fontWeight: priority === option.value 
+                              ? FONTS.weights.semibold 
+                              : FONTS.weights.regular,
+                          } as any
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
-                )}
-                {errors.endDate && (
-                  <Text style={[styles.errorText, { color: colors.secondary }]}>
-                    {errors.endDate}
-                  </Text>
-                )}
+                ))}
               </View>
+              
+              <View style={styles.dateContainer}>
+                <View style={styles.dateField}>
+                  <Text style={[styles.dateLabel, { color: colors.text }]}>
+                    Start Date
+                  </Text>
+                  {Platform.OS === 'web' ? (
+                    <View style={[styles.dateInputWeb, { borderColor: errors.startDate ? colors.secondary : colors.border, backgroundColor: colors.card }]}>
+                      <Calendar size={16} color={colors.subtext} />
+                      <input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        style={{
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: colors.text,
+                          fontSize: FONTS.sizes.md,
+                          flex: 1,
+                          outline: 'none',
+                          paddingLeft: 8,
+                        }}
+                      />
+                    </View>
+                  ) : (
+                    <TouchableOpacity 
+                      style={[
+                        styles.dateInput,
+                        { 
+                          borderColor: errors.startDate ? colors.secondary : colors.border,
+                          backgroundColor: colors.card,
+                        }
+                      ]}
+                      onPress={() => showDatePicker('start')}
+                    >
+                      <Calendar size={16} color={colors.subtext} />
+                      <Text style={[styles.dateText, { color: colors.text }]}>
+                        {startDate || 'Select date'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  {errors.startDate && (
+                    <Text style={[styles.errorText, { color: colors.secondary }]}>
+                      {errors.startDate}
+                    </Text>
+                  )}
+                </View>
+                
+                <View style={styles.dateField}>
+                  <Text style={[styles.dateLabel, { color: colors.text }]}>
+                    End Date (Optional)
+                  </Text>
+                  {Platform.OS === 'web' ? (
+                    <View style={[styles.dateInputWeb, { borderColor: errors.endDate ? colors.secondary : colors.border, backgroundColor: colors.card }]}>
+                      <Calendar size={16} color={colors.subtext} />
+                      <input
+                        type="date"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        style={{
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: colors.text,
+                          fontSize: FONTS.sizes.md,
+                          flex: 1,
+                          outline: 'none',
+                          paddingLeft: 8,
+                        }}
+                      />
+                    </View>
+                  ) : (
+                    <TouchableOpacity 
+                      style={[
+                        styles.dateInput,
+                        { 
+                          borderColor: errors.endDate ? colors.secondary : colors.border,
+                          backgroundColor: colors.card,
+                        }
+                      ]}
+                      onPress={() => showDatePicker('end')}
+                    >
+                      <Calendar size={16} color={colors.subtext} />
+                      <Text style={[styles.dateText, { color: endDate ? colors.text : colors.subtext }]}>
+                        {endDate || 'Select date'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  {errors.endDate && (
+                    <Text style={[styles.errorText, { color: colors.secondary }]}>
+                      {errors.endDate}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            </ScrollView>
+            
+            <View style={[styles.footer, { borderTopColor: colors.divider }]}>
+              <Button
+                title="Cancel"
+                onPress={handleClose}
+                variant="outline"
+                style={styles.cancelButton}
+              />
+              <Button
+                title={initialData ? 'Update Goal' : 'Create Goal'}
+                onPress={handleSubmit}
+                style={styles.submitButton}
+                gradient={true}
+                loading={isSubmitting}
+                disabled={isSubmitting}
+              />
             </View>
-          </ScrollView>
-          
-          <View style={[styles.footer, { borderTopColor: colors.divider }]}>
-            <Button
-              title="Cancel"
-              onPress={onClose}
-              variant="outline"
-              style={styles.cancelButton}
-            />
-            <Button
-              title={initialData ? 'Update Goal' : 'Create Goal'}
-              onPress={handleSubmit}
-              style={styles.submitButton}
-              gradient={true}
-            />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 };
@@ -405,6 +501,13 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  backdropTouchable: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   modalContent: {
     borderTopLeftRadius: 24,
@@ -448,10 +551,12 @@ const styles = StyleSheet.create({
   categoriesContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: SPACING.xs,
   },
   priorityContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: SPACING.xs,
   },
   priorityOption: {
     flex: 1,
@@ -460,8 +565,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: 4,
     borderWidth: 1,
+  },
+  priorityContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkIcon: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 4,
   },
   priorityText: {
     fontSize: FONTS.sizes.md,
@@ -471,10 +588,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: SPACING.md,
     marginBottom: SPACING.md,
+    gap: SPACING.sm,
   },
   dateField: {
     flex: 1,
-    marginHorizontal: 4,
   },
   dateLabel: {
     fontSize: FONTS.sizes.sm,

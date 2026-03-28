@@ -5,7 +5,7 @@ import { useThemeStore } from '@/store/theme-store';
 import { FONTS, SPACING } from '@/constants/theme';
 
 type BadgeVariant = 'default' | 'outline' | 'success' | 'warning' | 'error' | 'gradient';
-type BadgeSize = 'sm' | 'md';
+type BadgeSize = 'xs' | 'sm' | 'md';
 
 interface BadgeProps {
   label: string;
@@ -38,12 +38,19 @@ export const Badge: React.FC<BadgeProps> = ({
     };
     
     // Size variations
-    if (size === 'sm') {
-      baseStyle.paddingVertical = 2;
-      baseStyle.paddingHorizontal = SPACING.xs;
-    } else {
-      baseStyle.paddingVertical = 4;
-      baseStyle.paddingHorizontal = SPACING.sm;
+    switch (size) {
+      case 'xs':
+        baseStyle.paddingVertical = 1;
+        baseStyle.paddingHorizontal = SPACING.xs / 2;
+        break;
+      case 'sm':
+        baseStyle.paddingVertical = 2;
+        baseStyle.paddingHorizontal = SPACING.xs;
+        break;
+      case 'md':
+      default:
+        baseStyle.paddingVertical = 4;
+        baseStyle.paddingHorizontal = SPACING.sm;
     }
     
     // Variant styles
@@ -91,7 +98,17 @@ export const Badge: React.FC<BadgeProps> = ({
     };
     
     // Size variations
-    baseStyle.fontSize = size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm;
+    switch (size) {
+      case 'xs':
+        baseStyle.fontSize = FONTS.sizes.xxs;
+        break;
+      case 'sm':
+        baseStyle.fontSize = FONTS.sizes.xs;
+        break;
+      case 'md':
+      default:
+        baseStyle.fontSize = FONTS.sizes.sm;
+    }
     
     // Variant styles
     switch (variant) {
@@ -130,7 +147,7 @@ export const Badge: React.FC<BadgeProps> = ({
   };
   
   if (variant === 'gradient') {
-    // Fix: Ensure colors is a tuple with at least two elements
+    // Ensure colors is a tuple with at least two elements
     const defaultGradientColors: [string, string] = [colors.primary, colors.secondary];
     const gradientColorsArray = gradientColors || defaultGradientColors;
       

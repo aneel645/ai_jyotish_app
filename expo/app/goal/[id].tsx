@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -8,6 +8,9 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  Animated,
+  Dimensions,
+  Share,
 } from 'react-native';
 import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +26,10 @@ import {
   MoreVertical,
   Bell,
   BellOff,
+  Share2,
+  Copy,
+  Archive,
+  BarChart2,
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -36,27 +43,67 @@ import { Badge } from '@/components/ui/Badge';
 import { MilestoneItem } from '@/components/goals/MilestoneItem';
 import { GoalFormModal } from '@/components/goals/GoalFormModal';
 import { ReminderModal } from '@/components/goals/ReminderModal';
+import { AnalyticsModal } from '@/components/goals/AnalyticsModal';
 import { Input } from '@/components/ui/Input';
 import { formatDate, getDaysRemaining, formatPriority } from '@/utils/helpers';
 import { getCategoryById } from '@/mocks/categories';
 import { Goal, GoalStatus } from '@/types/goal';
 import { scheduleGoalReminder, cancelGoalReminder } from '@/utils/notifications';
+import { DraggableFlatList } from '@/components/ui/DraggableFlatList';
+
+const { width } = Dimensions.get('window');
 
 export default function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useThemeStore();
-  const { goals, updateGoal, deleteGoal, addMilestone, toggleMilestone, deleteMilestone, setGoalStatus, updateGoalReminder, isLoading, setIsLoading } = useGoalsStore();
+  const { 
+    goals, 
+    updateGoal, 
+    deleteGoal, 
+    archiveGoal,
+    duplicateGoal,
+    addMilestone, 
+    toggleMilestone, 
+    deleteMilestone, 
+    reorderMilestones,
+    setGoalStatus, 
+    updateGoalReminder, 
+    isLoading, 
+    setIsLoading 
+  } = useGoalsStore();
+  
   const router = useRouter();
   
   const goal = goals.find(g => g.id === id);
   
   const [showEditModal, setShowEditModal] = useState(false);
   const [showReminderModal, setShowReminderModal] = useState(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [newMilestone, setNewMilestone] = useState('');
   const [showOptions, setShowOptions] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
+  
+  // Animation values
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(50)).current;
   
   useEffect(() => {
+    // Animate in
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      })
+    ]).start();
+    
     // Simulate loading
     if (isLoading) {
       const timer = setTimeout(() => {
@@ -64,7 +111,7 @@ export default function GoalDetailScreen() {
       }, 800);
       return () => clearTimeout(timer);
     }
-  }, [isLoading]);
+  }, [isLoading, fadeAnim, slideAnim]);
   
   if (isLoading) {
     return (
@@ -138,6 +185,95 @@ export default function GoalDetailScreen() {
     );
   }, [goal, deleteGoal, router]);
   
+  const handleArchiveGoal = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    
+    setIsArchiving(true);
+    
+    Alert.alert(
+      "Archive Goal",
+      "Archive this goal? It will be moved to your archives and can be restored later.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+          onPress: () => {
+            setIsArchiving(false);
+            setShowOptions(false);
+          }
+        },
+        {
+          text: "Archive",
+          onPress: () => {
+            // Cancel any scheduled notifications for this goal
+            if (Platform.OS !== 'web' && goal.reminderDays && goal.reminderTime) {
+              cancelGoalReminder(goal.id);
+            }
+            
+            // Archive the goal
+            archiveGoal(goal.id);
+            
+            // Navigate back
+            router.back();
+          }
+        }
+      ]
+    );
+  }, [goal, archiveGoal, router]);
+  
+  const handleDuplicateGoal = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    
+    setIsDuplicating(true);
+    setShowOptions(false);
+    
+    const newGoalId = duplicateGoal(goal.id);
+    
+    setTimeout(() => {
+      setIsDuplicating(false);
+      if (newGoalId) {
+        router.push(`/goal/${newGoalId}`);
+      }
+    }, 500);
+  }, [goal.id, duplicateGoal, router]);
+  
+  const handleShareGoal = useCallback(async () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+    
+    setShowOptions(false);
+    
+    try {
+      const milestoneText = goal.milestones.length > 0
+        ? `\n\nMilestones:\n${goal.milestones.map((m, i) => 
+            `${i + 1}. ${m.title} ${m.completed ? '✓' : ''}`
+          ).join('\n')}`
+        : '';
+      
+      const shareText = `Goal: ${goal.title}\n` +
+        `Description: ${goal.description}\n` +
+        `Category: ${category.name}\n` +
+        `Priority: ${formatPriority(goal.priority)}\n` +
+        `Progress: ${goal.progress}%\n` +
+        `Status: ${goal.status.replace('_', ' ')}\n` +
+        `Start Date: ${formatDate(goal.startDate)}\n` +
+        (goal.endDate ? `End Date: ${formatDate(goal.endDate)}\n` : '') +
+        milestoneText;
+      
+      await Share.share({
+        message: shareText,
+        title: `Goal: ${goal.title}`,
+      });
+    } catch (error) {
+      console.error('Error sharing goal:', error);
+    }
+  }, [goal, category]);
+  
   const handleAddMilestone = useCallback(() => {
     if (newMilestone.trim()) {
       if (Platform.OS !== 'web') {
@@ -176,6 +312,10 @@ export default function GoalDetailScreen() {
       ]
     );
   }, [goal.id, deleteMilestone]);
+  
+  const handleReorderMilestones = useCallback((orderedIds: string[]) => {
+    reorderMilestones(goal.id, orderedIds);
+  }, [goal.id, reorderMilestones]);
   
   const handleStatusChange = useCallback((status: GoalStatus) => {
     if (Platform.OS !== 'web') {
@@ -277,6 +417,13 @@ export default function GoalDetailScreen() {
               </TouchableOpacity>
               
               <TouchableOpacity 
+                onPress={() => setShowAnalyticsModal(true)}
+                style={styles.headerButton}
+              >
+                <BarChart2 size={20} color={colors.text} />
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
                 onPress={() => setShowEditModal(true)}
                 style={styles.headerButton}
               >
@@ -337,6 +484,33 @@ export default function GoalDetailScreen() {
                     </TouchableOpacity>
                   )}
                   
+                  <TouchableOpacity 
+                    style={styles.optionItem}
+                    onPress={handleDuplicateGoal}
+                    disabled={isDuplicating}
+                  >
+                    {isDuplicating ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <>
+                        <Copy size={16} color={colors.primary} />
+                        <Text style={[styles.optionText, { color: colors.text }]}>
+                          Duplicate Goal
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity 
+                    style={styles.optionItem}
+                    onPress={handleShareGoal}
+                  >
+                    <Share2 size={16} color={colors.primary} />
+                    <Text style={[styles.optionText, { color: colors.text }]}>
+                      Share Goal
+                    </Text>
+                  </TouchableOpacity>
+                  
                   {goal.reminderDays && goal.reminderDays.length > 0 && (
                     <TouchableOpacity 
                       style={styles.optionItem}
@@ -348,6 +522,23 @@ export default function GoalDetailScreen() {
                       </Text>
                     </TouchableOpacity>
                   )}
+                  
+                  <TouchableOpacity 
+                    style={styles.optionItem}
+                    onPress={handleArchiveGoal}
+                    disabled={isArchiving}
+                  >
+                    {isArchiving ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <>
+                        <Archive size={16} color={colors.primary} />
+                        <Text style={[styles.optionText, { color: colors.text }]}>
+                          Archive Goal
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                   
                   <TouchableOpacity 
                     style={[styles.optionItem, styles.deleteOption, { borderTopColor: colors.divider }]}
@@ -380,8 +571,9 @@ export default function GoalDetailScreen() {
         style={[styles.container, { backgroundColor: colors.background }]}
         edges={['bottom']}
       >
-        <ScrollView 
-          style={styles.scrollView}
+        <Animated.ScrollView 
+          style={[styles.scrollView, { opacity: fadeAnim }]}
+          contentContainerStyle={{ transform: [{ translateY: slideAnim }] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
@@ -444,6 +636,7 @@ export default function GoalDetailScreen() {
               color={category.color}
               height={10}
               gradient={true}
+              animated={true}
             />
           </Card>
           
@@ -537,14 +730,22 @@ export default function GoalDetailScreen() {
           
           <Card style={styles.milestonesCard}>
             {goal.milestones.length > 0 ? (
-              goal.milestones.map(milestone => (
-                <MilestoneItem
-                  key={milestone.id}
-                  milestone={milestone}
-                  onToggle={() => handleToggleMilestone(milestone.id)}
-                  onDelete={() => handleDeleteMilestone(milestone.id)}
-                />
-              ))
+              <DraggableFlatList
+                data={goal.milestones}
+                keyExtractor={(item) => item.id}
+                onDragEnd={({ data }) => handleReorderMilestones(data.map(item => item.id))}
+                renderItem={({ item, drag, isActive }) => (
+                  <MilestoneItem
+                    key={item.id}
+                    milestone={item}
+                    onToggle={() => handleToggleMilestone(item.id)}
+                    onDelete={() => handleDeleteMilestone(item.id)}
+                    onDrag={drag}
+                    isActive={isActive}
+                  />
+                )}
+                containerStyle={{ paddingBottom: SPACING.md }}
+              />
             ) : (
               <Text style={[styles.emptyMilestones, { color: colors.subtext }]}>
                 No milestones yet. Add some below.
@@ -571,7 +772,7 @@ export default function GoalDetailScreen() {
               />
             </View>
           </Card>
-        </ScrollView>
+        </Animated.ScrollView>
       </SafeAreaView>
       
       <GoalFormModal
@@ -588,6 +789,12 @@ export default function GoalDetailScreen() {
         onSubmit={handleSetReminder}
         initialDays={goal.reminderDays || []}
         initialTime={goal.reminderTime || '09:00'}
+      />
+      
+      <AnalyticsModal
+        visible={showAnalyticsModal}
+        onClose={() => setShowAnalyticsModal(false)}
+        goalId={goal.id}
       />
     </>
   );
