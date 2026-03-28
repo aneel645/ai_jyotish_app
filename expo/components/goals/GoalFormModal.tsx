@@ -1,0 +1,402 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  StyleSheet, 
+  View, 
+  Text, 
+  ScrollView, 
+  TouchableOpacity,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { X, Calendar, Clock } from 'lucide-react-native';
+import { Goal, GoalCategory, GoalPriority } from '@/types/goal';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { useThemeStore } from '@/store/theme-store';
+import { FONTS, SPACING } from '@/constants/theme';
+import { categories } from '@/mocks/categories';
+import { CategoryPill } from './CategoryPill';
+
+interface GoalFormModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onSubmit: (goalData: Partial<Goal>) => void;
+  initialData?: Partial<Goal>;
+  title?: string;
+}
+
+export const GoalFormModal: React.FC<GoalFormModalProps> = ({
+  visible,
+  onClose,
+  onSubmit,
+  initialData,
+  title = 'Add New Goal',
+}) => {
+  const { colors } = useThemeStore();
+  const [goalTitle, setGoalTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState<GoalCategory>('personal');
+  const [priority, setPriority] = useState<GoalPriority>('medium');
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Reset form when modal opens with initialData or empty
+  useEffect(() => {
+    if (visible) {
+      if (initialData) {
+        setGoalTitle(initialData.title || '');
+        setDescription(initialData.description || '');
+        setCategory(initialData.category || 'personal');
+        setPriority(initialData.priority || 'medium');
+        setStartDate(initialData.startDate || new Date().toISOString().split('T')[0]);
+        setEndDate(initialData.endDate || '');
+      } else {
+        // Reset form for new goal
+        setGoalTitle('');
+        setDescription('');
+        setCategory('personal');
+        setPriority('medium');
+        setStartDate(new Date().toISOString().split('T')[0]);
+        setEndDate('');
+      }
+      setErrors({});
+    }
+  }, [visible, initialData]);
+  
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!goalTitle.trim()) {
+      newErrors.title = 'Title is required';
+    }
+    
+    if (!category) {
+      newErrors.category = 'Category is required';
+    }
+    
+    if (!startDate) {
+      newErrors.startDate = 'Start date is required';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+  
+  const handleSubmit = () => {
+    if (validateForm()) {
+      const goalData: Partial<Goal> = {
+        title: goalTitle.trim(),
+        description: description.trim(),
+        category,
+        priority,
+        startDate,
+        endDate: endDate || undefined,
+        status: initialData?.status || 'not_started',
+        progress: initialData?.progress || 0,
+      };
+      
+      onSubmit(goalData);
+    }
+  };
+  
+  const priorityOptions: { value: GoalPriority; label: string }[] = [
+    { value: 'low', label: 'Low' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'high', label: 'High' },
+  ];
+  
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        style={styles.modalContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View 
+          style={[
+            styles.modalContent,
+            { 
+              backgroundColor: colors.background,
+              borderColor: colors.border,
+            }
+          ]}
+        >
+          <View style={styles.modalHeader}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              {title}
+            </Text>
+            <TouchableOpacity onPress={onClose}>
+              <X size={24} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          
+          <ScrollView 
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={false}
+          >
+            <Input
+              label="Goal Title"
+              placeholder="What do you want to achieve?"
+              value={goalTitle}
+              onChangeText={setGoalTitle}
+              error={errors.title}
+            />
+            <Input
+              label="Description (Optional)"
+              placeholder="Add more details about your goal"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              style={styles.textArea}
+            />
+            
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Category
+            </Text>
+            {errors.category && (
+              <Text style={[styles.errorText, { color: colors.secondary }]}>
+                {errors.category}
+              </Text>
+            )}
+            
+            <View style={styles.categoriesContainer}>
+              {categories.map((cat) => (
+                <CategoryPill
+                  key={cat.id}
+                  category={cat}
+                  selected={category === cat.id}
+                  onPress={() => setCategory(cat.id)}
+                />
+              ))}
+            </View>
+            
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Priority
+            </Text>
+            <View style={styles.priorityContainer}>
+              {priorityOptions.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.priorityOption,
+                    { 
+                      backgroundColor: priority === option.value 
+                        ? getPriorityColor(option.value, colors) + '20'
+                        : colors.card,
+                      borderColor: priority === option.value
+                        ? getPriorityColor(option.value, colors)
+                        : colors.border,
+                    }
+                  ]}
+                  onPress={() => setPriority(option.value)}
+                >
+                  <Text 
+                    style={[
+                      styles.priorityText,
+                      { 
+                        color: priority === option.value
+                          ? getPriorityColor(option.value, colors)
+                          : colors.text,
+                        fontWeight: priority === option.value 
+                          ? FONTS.weights.semibold 
+                          : FONTS.weights.regular,
+                      } as any
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            
+            <View style={styles.dateContainer}>
+              <View style={styles.dateField}>
+                <Text style={[styles.dateLabel, { color: colors.text }]}>
+                  Start Date
+                </Text>
+                <TouchableOpacity 
+                  style={[
+                    styles.dateInput,
+                    { 
+                      borderColor: errors.startDate ? colors.secondary : colors.border,
+                      backgroundColor: colors.card,
+                    }
+                  ]}
+                >
+                  <Calendar size={16} color={colors.subtext} />
+                  <Text style={[styles.dateText, { color: colors.text }]}>
+                    {startDate || 'Select date'}
+                  </Text>
+                </TouchableOpacity>
+                {errors.startDate && (
+                  <Text style={[styles.errorText, { color: colors.secondary }]}>
+                    {errors.startDate}
+                  </Text>
+                )}
+              </View>
+              
+              <View style={styles.dateField}>
+                <Text style={[styles.dateLabel, { color: colors.text }]}>
+                  End Date (Optional)
+                </Text>
+                <TouchableOpacity 
+                  style={[
+                    styles.dateInput,
+                    { 
+                      borderColor: colors.border,
+                      backgroundColor: colors.card,
+                    }
+                  ]}
+                >
+                  <Calendar size={16} color={colors.subtext} />
+                  <Text style={[styles.dateText, { color: endDate ? colors.text : colors.subtext }]}>
+                    {endDate || 'Select date'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+          
+          <View style={styles.footer}>
+            <Button
+              title="Cancel"
+              onPress={onClose}
+              variant="outline"
+              style={styles.cancelButton}
+            />
+            <Button
+              title={initialData ? 'Update Goal' : 'Create Goal'}
+              onPress={handleSubmit}
+              style={styles.submitButton}
+            />
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+};
+
+// Helper function to get color based on priority
+const getPriorityColor = (priority: GoalPriority, colors: any) => {
+  switch (priority) {
+    case 'high':
+      return colors.secondary;
+    case 'medium':
+      return colors.warning;
+    case 'low':
+      return colors.primary;
+    default:
+      return colors.primary;
+  }
+};
+
+const styles = StyleSheet.create({
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalContent: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    maxHeight: '90%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0, 0, 0, 0.05)',
+  },
+  modalTitle: {
+    fontSize: FONTS.sizes.xl,
+    fontWeight: FONTS.weights.semibold as any,
+  },
+  scrollView: {
+    padding: SPACING.md,
+  },
+  textArea: {
+    height: 100,
+    textAlignVertical: 'top',
+    paddingTop: SPACING.sm,
+  },
+  sectionTitle: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: FONTS.weights.medium as any,
+    marginBottom: SPACING.sm,
+    marginTop: SPACING.md,
+  },
+  categoriesContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  priorityContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  priorityOption: {
+    flex: 1,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 4,
+    borderWidth: 1,
+  },
+  priorityText: {
+    fontSize: FONTS.sizes.md,
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: SPACING.md,
+  },
+  dateField: {
+    flex: 1,
+    marginHorizontal: 4,
+  },
+  dateLabel: {
+    fontSize: FONTS.sizes.sm,
+    fontWeight: FONTS.weights.medium as any,
+    marginBottom: SPACING.xs,
+  },
+  dateInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: SPACING.sm,
+  },
+  dateText: {
+    marginLeft: SPACING.xs,
+    fontSize: FONTS.sizes.md,
+  },
+  errorText: {
+    fontSize: FONTS.sizes.xs,
+    marginTop: 2,
+  },
+  footer: {
+    flexDirection: 'row',
+    padding: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.05)',
+  },
+  cancelButton: {
+    flex: 1,
+    marginRight: SPACING.sm,
+  },
+  submitButton: {
+    flex: 2,
+  },
+});

@@ -1,0 +1,131 @@
+import React from 'react';
+import { StyleSheet, Text, View, ViewStyle, TextStyle, StyleProp } from 'react-native';
+import { useThemeStore } from '@/store/theme-store';
+import { FONTS, SPACING } from '@/constants/theme';
+
+type BadgeVariant = 'default' | 'outline' | 'success' | 'warning' | 'error';
+type BadgeSize = 'sm' | 'md';
+
+interface BadgeProps {
+  label: string;
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  icon?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+}
+
+export const Badge: React.FC<BadgeProps> = ({
+  label,
+  variant = 'default',
+  size = 'md',
+  icon,
+  style,
+  textStyle,
+}) => {
+  const { colors } = useThemeStore();
+  
+  // Get badge styles based on variant and size
+  const getBadgeStyles = (): ViewStyle => {
+    const baseStyle: ViewStyle = {
+      borderRadius: 100,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+    };
+    
+    // Size variations
+    if (size === 'sm') {
+      baseStyle.paddingVertical = 2;
+      baseStyle.paddingHorizontal = SPACING.xs;
+    } else {
+      baseStyle.paddingVertical = 4;
+      baseStyle.paddingHorizontal = SPACING.sm;
+    }
+    
+    // Variant styles
+    switch (variant) {
+      case 'outline':
+        return {
+          ...baseStyle,
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderColor: colors.primary,
+        };
+      case 'success':
+        return {
+          ...baseStyle,
+          backgroundColor: colors.success + '20', // 20% opacity
+        };
+      case 'warning':
+        return {
+          ...baseStyle,
+          backgroundColor: colors.warning + '20',
+        };
+      case 'error':
+        return {
+          ...baseStyle,
+          backgroundColor: colors.secondary + '20',
+        };
+      case 'default':
+      default:
+        return {
+          ...baseStyle,
+          backgroundColor: colors.primary + '20',
+        };
+    }
+  };
+  
+  // Get text styles based on variant and size
+  const getTextStyles = (): TextStyle => {
+    const baseStyle: TextStyle = {
+      fontWeight: FONTS.weights.medium as TextStyle['fontWeight'],
+    };
+    
+    // Size variations
+    baseStyle.fontSize = size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm;
+    
+    // Variant styles
+    switch (variant) {
+      case 'outline':
+        return {
+          ...baseStyle,
+          color: colors.primary,
+        };
+      case 'success':
+        return {
+          ...baseStyle,
+          color: colors.success,
+        };
+      case 'warning':
+        return {
+          ...baseStyle,
+          color: colors.warning,
+        };
+      case 'error':
+        return {
+          ...baseStyle,
+          color: colors.secondary,
+        };
+      case 'default':
+      default:
+        return {
+          ...baseStyle,
+          color: colors.primary,
+        };
+    }
+  };
+  
+  return (
+    <View style={[getBadgeStyles(), style]}>
+      {icon && <View style={styles.iconContainer}>{icon}</View>}
+      <Text style={[getTextStyles(), textStyle]}>{label}</Text>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  iconContainer: {
+    marginRight: 4,
+  },
+});
