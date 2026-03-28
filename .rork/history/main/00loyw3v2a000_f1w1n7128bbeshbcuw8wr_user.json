@@ -1,0 +1,6 @@
+{
+  "id": "f1w1n7128bbeshbcuw8wr",
+  "role": "user",
+  "content": "Please fix the following errors:\napp/(tabs)/goals.tsx(136,14): error TS2304: Cannot find name 'Target'.\n\nalso there must be date selector in ADD new goal section, also some of the UI are overflown or not properly placed please check that",
+  "attachments": []
+}

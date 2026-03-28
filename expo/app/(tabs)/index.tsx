@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.lg,
+    paddingHorizontal: SPACING.xs,
   },
   greeting: {
     fontSize: FONTS.sizes.xxl,
@@ -227,6 +228,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.md,
+    paddingHorizontal: SPACING.xs,
   },
   sectionTitleContainer: {
     flexDirection: 'row',

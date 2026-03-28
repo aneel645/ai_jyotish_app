@@ -8,6 +8,7 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { X, Calendar, Clock } from 'lucide-react-native';
 import { Goal, GoalCategory, GoalPriority } from '@/types/goal';
@@ -80,6 +81,10 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
       newErrors.startDate = 'Start date is required';
     }
     
+    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+      newErrors.endDate = 'End date must be after start date';
+    }
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -106,6 +111,47 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
     { value: 'medium', label: 'Medium' },
     { value: 'high', label: 'High' },
   ];
+  
+  // Date picker handlers
+  const showDatePicker = (dateType: 'start' | 'end') => {
+    if (Platform.OS === 'web') {
+      // For web, we'll use the native date input which is handled in the UI
+      return;
+    }
+    
+    // For native platforms, we would typically use DateTimePickerAndroid or similar
+    // Since we can't use native date pickers in this environment, we'll simulate with a simple date input
+    const currentDate = dateType === 'start' ? startDate : endDate;
+    const year = currentDate ? new Date(currentDate).getFullYear() : new Date().getFullYear();
+    const month = currentDate ? new Date(currentDate).getMonth() : new Date().getMonth();
+    const day = currentDate ? new Date(currentDate).getDate() : new Date().getDate();
+    
+    // Simple date picker simulation with prompt
+    Alert.prompt(
+      `Select ${dateType === 'start' ? 'Start' : 'End'} Date`,
+      'Enter date in YYYY-MM-DD format',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'OK',
+          onPress: (date?: string) => {
+            if (date) {
+              if (dateType === 'start') {
+                setStartDate(date);
+              } else {
+                setEndDate(date);
+              }
+            }
+          },
+        },
+      ],
+      'plain-text',
+      currentDate || new Date().toISOString().split('T')[0],
+    );
+  };
   
   return (
     <Modal
@@ -222,20 +268,41 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 <Text style={[styles.dateLabel, { color: colors.text }]}>
                   Start Date
                 </Text>
-                <TouchableOpacity 
-                  style={[
-                    styles.dateInput,
-                    { 
-                      borderColor: errors.startDate ? colors.secondary : colors.border,
-                      backgroundColor: colors.card,
-                    }
-                  ]}
-                >
-                  <Calendar size={16} color={colors.subtext} />
-                  <Text style={[styles.dateText, { color: colors.text }]}>
-                    {startDate || 'Select date'}
-                  </Text>
-                </TouchableOpacity>
+                {Platform.OS === 'web' ? (
+                  <View style={[styles.dateInputWeb, { borderColor: errors.startDate ? colors.secondary : colors.border, backgroundColor: colors.card }]}>
+                    <Calendar size={16} color={colors.subtext} />
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      style={{
+                        border: 'none',
+                        backgroundColor: 'transparent',
+                        color: colors.text,
+                        fontSize: FONTS.sizes.md,
+                        flex: 1,
+                        outline: 'none',
+                        paddingLeft: 8,
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <TouchableOpacity 
+                    style={[
+                      styles.dateInput,
+                      { 
+                        borderColor: errors.startDate ? colors.secondary : colors.border,
+                        backgroundColor: colors.card,
+                      }
+                    ]}
+                    onPress={() => showDatePicker('start')}
+                  >
+                    <Calendar size={16} color={colors.subtext} />
+                    <Text style={[styles.dateText, { color: colors.text }]}>
+                      {startDate || 'Select date'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
                 {errors.startDate && (
                   <Text style={[styles.errorText, { color: colors.secondary }]}>
                     {errors.startDate}
@@ -247,20 +314,46 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 <Text style={[styles.dateLabel, { color: colors.text }]}>
                   End Date (Optional)
                 </Text>
-                <TouchableOpacity 
-                  style={[
-                    styles.dateInput,
-                    { 
-                      borderColor: colors.border,
-                      backgroundColor: colors.card,
-                    }
-                  ]}
-                >
-                  <Calendar size={16} color={colors.subtext} />
-                  <Text style={[styles.dateText, { color: endDate ? colors.text : colors.subtext }]}>
-                    {endDate || 'Select date'}
+                {Platform.OS === 'web' ? (
+                  <View style={[styles.dateInputWeb, { borderColor: errors.endDate ? colors.secondary : colors.border, backgroundColor: colors.card }]}>
+                    <Calendar size={16} color={colors.subtext} />
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      style={{
+                        border: 'none',
+                        backgroundColor: 'transparent',
+                        color: colors.text,
+                        fontSize: FONTS.sizes.md,
+                        flex: 1,
+                        outline: 'none',
+                        paddingLeft: 8,
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <TouchableOpacity 
+                    style={[
+                      styles.dateInput,
+                      { 
+                        borderColor: errors.endDate ? colors.secondary : colors.border,
+                        backgroundColor: colors.card,
+                      }
+                    ]}
+                    onPress={() => showDatePicker('end')}
+                  >
+                    <Calendar size={16} color={colors.subtext} />
+                    <Text style={[styles.dateText, { color: endDate ? colors.text : colors.subtext }]}>
+                      {endDate || 'Select date'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {errors.endDate && (
+                  <Text style={[styles.errorText, { color: colors.secondary }]}>
+                    {errors.endDate}
                   </Text>
-                </TouchableOpacity>
+                )}
               </View>
             </View>
           </ScrollView>
@@ -361,6 +454,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: SPACING.md,
+    marginBottom: SPACING.md,
   },
   dateField: {
     flex: 1,
@@ -377,6 +471,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: SPACING.sm,
+  },
+  dateInputWeb: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: SPACING.sm,
+    height: 48,
   },
   dateText: {
     marginLeft: SPACING.xs,

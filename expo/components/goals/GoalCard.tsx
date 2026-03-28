@@ -130,13 +130,14 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress }) => {
             </Text>
           </View>
         )}
-        
-        <Badge 
-          label={formatStatus(goal.status)}
-          variant={getStatusBadgeVariant()}
-          size="sm"
-        />
       </View>
+      
+      <Badge 
+        label={formatStatus(goal.status)}
+        variant={getStatusBadgeVariant()}
+        size="sm"
+        style={styles.statusBadge}
+      />
     </Card>
   );
 };
@@ -144,6 +145,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress }) => {
 const styles = StyleSheet.create({
   card: {
     marginBottom: SPACING.md,
+    marginHorizontal: SPACING.md,
   },
   header: {
     flexDirection: 'row',
@@ -171,15 +173,19 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: SPACING.xs,
   },
   footerItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginRight: SPACING.md,
   },
   footerText: {
     fontSize: FONTS.sizes.xs,
     marginLeft: 4,
+  },
+  statusBadge: {
+    alignSelf: 'flex-start',
   },
 });
