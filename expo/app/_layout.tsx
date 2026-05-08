@@ -5,7 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { useColorScheme, Platform } from "react-native";
 import * as Notifications from 'expo-notifications';
-import { ErrorBoundary } from "./error-boundary";
+
 import { useThemeStore } from "@/store/theme-store";
 import { useGoalsStore } from "@/store/goals-store";
 import { configureNotifications, handleNotificationResponse } from "@/utils/notifications";
@@ -91,9 +91,9 @@ export default function RootLayout() {
   }
 
   return (
-    <ErrorBoundary>
+    
       <RootLayoutNav />
-    </ErrorBoundary>
+    
   );
 }
 
